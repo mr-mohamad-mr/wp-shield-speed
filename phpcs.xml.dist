@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<ruleset name="WP Shield &amp; Speed">
+	<description>WordPress Coding Standards for WP Shield &amp; Speed.</description>
+
+	<file>./wp-shield-speed.php</file>
+	<file>./uninstall.php</file>
+	<file>./src</file>
+
+	<arg name="extensions" value="php"/>
+	<arg name="colors"/>
+	<arg value="sp"/>
+	<arg name="parallel" value="8"/>
+
+	<config name="minimum_wp_version" value="6.2"/>
+	<config name="testVersion" value="8.1-"/>
+
+	<rule ref="WordPress">
+		<!-- PSR-4 file names (ClassName.php) instead of class-name.php. -->
+		<exclude name="WordPress.Files.FileName"/>
+	</rule>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="wp-shield-speed"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="wpss"/>
+				<element value="WPShieldSpeed"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="PHPCompatibilityWP"/>
+
+	<!-- False positive: $this inside PHP 8.1 enum methods. -->
+	<rule ref="PHPCompatibility.Variables.ForbiddenThisUseContexts.OutsideObjectContext">
+		<exclude-pattern>src/Checks/Severity.php</exclude-pattern>
+		<exclude-pattern>src/Checks/Status.php</exclude-pattern>
+	</rule>
+</ruleset>
