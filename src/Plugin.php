@@ -10,13 +10,32 @@ declare(strict_types=1);
 namespace WPShieldSpeed;
 
 use WPShieldSpeed\Checks\CheckRegistry;
+use WPShieldSpeed\Checks\FixService;
+use WPShieldSpeed\Checks\Performance;
 use WPShieldSpeed\Checks\Security;
+use WPShieldSpeed\Cli\ShieldCommand;
 use WPShieldSpeed\Core\Container;
 use WPShieldSpeed\Core\Environment;
 use WPShieldSpeed\Core\ModuleInterface;
 use WPShieldSpeed\Database\Migrator;
 use WPShieldSpeed\Database\Schema;
+use WPShieldSpeed\Http\HttpProbe;
+use WPShieldSpeed\Modules\Assets;
 use WPShieldSpeed\Modules\Hardening;
+use WPShieldSpeed\Modules\Heartbeat;
+use WPShieldSpeed\Modules\LoginProtection;
+use WPShieldSpeed\Modules\Notifier;
+use WPShieldSpeed\Modules\PageCache;
+use WPShieldSpeed\Modules\Scheduler;
+use WPShieldSpeed\Modules\SecurityHeaders;
+use WPShieldSpeed\Performance\DbCleaner;
+use WPShieldSpeed\Performance\PageCacheStore;
+use WPShieldSpeed\Rest\RestController;
+use WPShieldSpeed\Scan\ScanEngine;
+use WPShieldSpeed\Scan\ScanStore;
+use WPShieldSpeed\Scan\Scorer;
+use WPShieldSpeed\Scan\WpdbScanStore;
+use WPShieldSpeed\Security\LoginGuard;
 use WPShieldSpeed\Settings\Options;
 
 /**
@@ -79,7 +98,17 @@ final class Plugin {
 	 * @return list<string>
 	 */
 	public static function modules(): array {
-		return array( Hardening::class );
+		return array(
+			Hardening::class,
+			LoginProtection::class,
+			SecurityHeaders::class,
+			PageCache::class,
+			Assets::class,
+			Heartbeat::class,
+			Scheduler::class,
+			Notifier::class,
+			RestController::class,
+		);
 	}
 
 	/**
@@ -103,6 +132,10 @@ final class Plugin {
 			if ( $module instanceof ModuleInterface ) {
 				$module->register();
 			}
+		}
+
+		if ( $this->container->get( Environment::class )->constant( 'WP_CLI', false ) && class_exists( '\WP_CLI' ) ) {
+			ShieldCommand::register( $this->container->get( ShieldCommand::class ) );
 		}
 
 		/**
@@ -131,6 +164,11 @@ final class Plugin {
 		);
 		$c->set( Migrator::class, static fn( Container $c ) => new Migrator( $c->get( Schema::class ) ) );
 
+		$c->set( HttpProbe::class, static fn() => new HttpProbe() );
+		$c->set( LoginGuard::class, static fn( Container $c ) => new LoginGuard( $c->get( Options::class ) ) );
+		$c->set( DbCleaner::class, static fn() => new DbCleaner() );
+		$c->set( PageCacheStore::class, static fn() => new PageCacheStore( self::content_dir() . '/cache/wpss' ) );
+
 		$c->set(
 			CheckRegistry::class,
 			static function ( Container $c ) {
@@ -138,13 +176,34 @@ final class Plugin {
 				$registry = new CheckRegistry();
 				$env      = $c->get( Environment::class );
 				$options  = $c->get( Options::class );
+				$http     = $c->get( HttpProbe::class );
+				$db       = $c->get( DbCleaner::class );
 
+				// Security.
 				$registry->add( new Security\CoreVersionCheck() );
+				$registry->add( new Security\ExtensionUpdatesCheck( Security\ExtensionUpdatesCheck::PLUGINS ) );
+				$registry->add( new Security\ExtensionUpdatesCheck( Security\ExtensionUpdatesCheck::THEMES ) );
+				$registry->add( new Security\CoreIntegrityCheck( $http, ABSPATH ) );
 				$registry->add( new Security\FileEditCheck( $env, $options ) );
 				$registry->add( new Security\XmlRpcCheck( $options ) );
+				$registry->add( new Security\UserEnumerationCheck( $options ) );
+				$registry->add( new Security\LoginLimitCheck( $options ) );
+				$registry->add( new Security\SecurityHeadersCheck( $options, $http ) );
 				$registry->add( new Security\DebugExposureCheck( $env ) );
 				$registry->add( new Security\AdminUsernameCheck() );
 				$registry->add( new Security\TablePrefixCheck( (string) $wpdb->base_prefix ) );
+				$registry->add( new Security\DirectoryListingCheck( $http ) );
+				$registry->add( new Security\FilePermissionsCheck( ABSPATH, self::content_dir() ) );
+
+				// Performance.
+				$registry->add( new Performance\PageCacheCheck( $options, $env, self::content_dir() ) );
+				$registry->add( new Performance\ObjectCacheCheck() );
+				$registry->add( new Performance\AssetOptimisationCheck( $options ) );
+				$registry->add( new Performance\LazyLoadCheck( $options ) );
+				$registry->add( new Performance\HeartbeatCheck( $options ) );
+				$registry->add( new Performance\AutoloadSizeCheck( $db ) );
+				$registry->add( new Performance\DatabaseBloatCheck( $db ) );
+				$registry->add( new Performance\ResponseProbeCheck( $http ) );
 
 				/**
 				 * Lets extensions register extra checks.
@@ -157,9 +216,63 @@ final class Plugin {
 			}
 		);
 
+		$c->set( FixService::class, static fn( Container $c ) => new FixService( $c->get( CheckRegistry::class ) ) );
+		$c->set( ScanStore::class, static fn( Container $c ) => new WpdbScanStore( $c->get( Schema::class ) ) );
+		$c->set( Scorer::class, static fn() => new Scorer() );
 		$c->set(
-			Hardening::class,
-			static fn( Container $c ) => new Hardening( $c->get( Options::class ), $c->get( Environment::class ) )
+			ScanEngine::class,
+			static fn( Container $c ) => new ScanEngine(
+				$c->get( CheckRegistry::class ),
+				$c->get( ScanStore::class ),
+				$c->get( Scorer::class ),
+				$c->get( Options::class )
+			)
 		);
+
+		// Modules.
+		$c->set( Hardening::class, static fn( Container $c ) => new Hardening( $c->get( Options::class ), $c->get( Environment::class ) ) );
+		$c->set( LoginProtection::class, static fn( Container $c ) => new LoginProtection( $c->get( Options::class ), $c->get( LoginGuard::class ) ) );
+		$c->set( SecurityHeaders::class, static fn( Container $c ) => new SecurityHeaders( $c->get( Options::class ) ) );
+		$c->set(
+			PageCache::class,
+			static fn( Container $c ) => new PageCache( $c->get( Options::class ), $c->get( PageCacheStore::class ), $c->get( Environment::class ) )
+		);
+		$c->set( Assets::class, static fn( Container $c ) => new Assets( $c->get( Options::class ) ) );
+		$c->set( Heartbeat::class, static fn( Container $c ) => new Heartbeat( $c->get( Options::class ) ) );
+		$c->set(
+			Scheduler::class,
+			static fn( Container $c ) => new Scheduler( $c->get( Options::class ), $c->get( ScanEngine::class ), $c->get( Environment::class ) )
+		);
+		$c->set( Notifier::class, static fn( Container $c ) => new Notifier( $c->get( Options::class ) ) );
+		$c->set(
+			RestController::class,
+			static fn( Container $c ) => new RestController(
+				$c->get( CheckRegistry::class ),
+				$c->get( FixService::class ),
+				$c->get( ScanEngine::class ),
+				$c->get( ScanStore::class ),
+				$c->get( Options::class ),
+				$c->get( PageCacheStore::class ),
+				$c->get( DbCleaner::class )
+			)
+		);
+		$c->set(
+			ShieldCommand::class,
+			static fn( Container $c ) => new ShieldCommand(
+				$c->get( ScanEngine::class ),
+				$c->get( ScanStore::class ),
+				$c->get( CheckRegistry::class ),
+				$c->get( FixService::class ),
+				$c->get( PageCacheStore::class ),
+				$c->get( DbCleaner::class )
+			)
+		);
+	}
+
+	/**
+	 * The wp-content directory.
+	 */
+	private static function content_dir(): string {
+		return defined( 'WP_CONTENT_DIR' ) ? (string) WP_CONTENT_DIR : rtrim( ABSPATH, '/' ) . '/wp-content';
 	}
 }

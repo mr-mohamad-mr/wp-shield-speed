@@ -28,6 +28,13 @@ abstract class TestCase extends PHPUnitTestCase {
 	 */
 	protected array $wp_options = array();
 
+	/**
+	 * Fake transients (site and regular share one store, keyed with a prefix).
+	 *
+	 * @var array<string, mixed>
+	 */
+	protected array $transients = array();
+
 	protected function setUp(): void {
 		parent::setUp();
 		Monkey\setUp();
@@ -59,6 +66,25 @@ abstract class TestCase extends PHPUnitTestCase {
 				return true;
 			}
 		);
+
+		$this->transients = array();
+		foreach ( array( '' => 't:', 'site_' => 's:' ) as $kind => $prefix ) {
+			Functions\when( "get_{$kind}transient" )->alias(
+				fn( $name ) => array_key_exists( $prefix . $name, $this->transients ) ? $this->transients[ $prefix . $name ] : false
+			);
+			Functions\when( "set_{$kind}transient" )->alias(
+				function ( $name, $value ) use ( $prefix ) {
+					$this->transients[ $prefix . $name ] = $value;
+					return true;
+				}
+			);
+			Functions\when( "delete_{$kind}transient" )->alias(
+				function ( $name ) use ( $prefix ) {
+					unset( $this->transients[ $prefix . $name ] );
+					return true;
+				}
+			);
+		}
 	}
 
 	protected function tearDown(): void {

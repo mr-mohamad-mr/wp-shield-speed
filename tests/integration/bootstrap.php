@@ -36,4 +36,13 @@ tests_add_filter(
 	}
 );
 
+// No real network in tests: anything a test does not answer itself fails fast like an offline server.
+tests_add_filter(
+	'pre_http_request',
+	static function ( $pre ) {
+		return false === $pre ? new WP_Error( 'wpss_http_blocked', 'Outbound HTTP is disabled in the integration tests.' ) : $pre;
+	},
+	99
+);
+
 require $wpss_tests_dir . '/includes/bootstrap.php';

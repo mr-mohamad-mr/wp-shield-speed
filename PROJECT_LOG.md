@@ -8,3 +8,14 @@
 - PHPUnit pinned to ^9.6 because the WordPress core test library targets PHPUnit 9 (with yoast/phpunit-polyfills); works on PHP 8.1 through 8.4.
 - PHPCompatibility reports `$this` inside enum methods as a false positive; excluded for the two enum files only.
 - Results: unit 93 tests / 229 assertions; integration 7 tests / 21 assertions (WordPress 7.2 + MariaDB, PHP 8.4.28); PHPCS clean.
+
+## 2026-12-17: Stage 2
+
+- Fresh sandbox again: reinstalled PHP 8.4, Composer, MariaDB with the same codeload.github.com lock workaround; stage 1 suite was green before any change (93/229, 7/21).
+- Fixes that flip settings go through `AbstractToggleCheck`, which backs up the previous values so revert is exact. Cleanup that deletes data (database clutter) is deliberately not a "fix"; it is an explicit action in REST and WP-CLI.
+- Page cache keys use the configured host from `home_url()`, not the request Host header, to avoid cache poisoning and disk filling with spoofed hosts.
+- `DELETE ... JOIN ... LIMIT` is invalid in MySQL, so orphaned post meta is deleted through a bounded derived-table subquery.
+- oEmbed REST routes are left alone when embeds are disabled, because the block editor's embed proxy needs them.
+- WPCS's FunctionComment sniff rejects `list<T>` in `@param`; parameters use `T[]` while `@return` keeps `list<T>`.
+- Integration bootstrap blocks outbound HTTP via `pre_http_request` so probes fail fast and tests stay deterministic.
+- Results: unit 228 tests / 674 assertions; integration 31 tests / 178 assertions; PHPCS clean. Version bumped to 0.2.0.

@@ -49,10 +49,32 @@ final class PluginTest extends TestCase {
 
 		$registry = ( new Plugin( new Container() ) )->container()->get( CheckRegistry::class );
 		$this->assertSame(
-			array( 'core_version', 'file_editing', 'xmlrpc', 'debug_exposure', 'admin_username', 'table_prefix' ),
+			array(
+				'core_version',
+				'plugin_updates',
+				'theme_updates',
+				'core_integrity',
+				'file_editing',
+				'xmlrpc',
+				'user_enumeration',
+				'login_limit',
+				'security_headers',
+				'debug_exposure',
+				'admin_username',
+				'table_prefix',
+				'directory_listing',
+				'file_permissions',
+			),
 			array_keys( $registry->all( 'security' ) )
 		);
-		$this->assertSame( array( 'file_editing', 'xmlrpc' ), array_keys( $registry->fixable() ) );
+		$this->assertSame(
+			array( 'page_cache', 'object_cache', 'asset_optimisation', 'lazy_load', 'heartbeat', 'autoload_size', 'database_bloat', 'response_probe' ),
+			array_keys( $registry->all( 'performance' ) )
+		);
+		$this->assertSame(
+			array( 'file_editing', 'xmlrpc', 'user_enumeration', 'login_limit', 'security_headers', 'directory_listing', 'page_cache', 'asset_optimisation', 'lazy_load', 'heartbeat' ),
+			array_keys( $registry->fixable() )
+		);
 		foreach ( $registry->fixable() as $check ) {
 			$this->assertInstanceOf( FixableInterface::class, $check );
 		}
@@ -88,6 +110,11 @@ final class PluginTest extends TestCase {
 
 	public function test_instance_is_shared(): void {
 		$this->assertSame( Plugin::instance(), Plugin::instance() );
-		$this->assertSame( array( Hardening::class ), Plugin::modules() );
+		$this->assertSame( Hardening::class, Plugin::modules()[0] );
+		$this->assertCount( 9, Plugin::modules() );
+		$c = ( new Plugin( new Container() ) )->container();
+		foreach ( Plugin::modules() as $id ) {
+			$this->assertInstanceOf( \WPShieldSpeed\Core\ModuleInterface::class, $c->get( $id ), $id );
+		}
 	}
 }

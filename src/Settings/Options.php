@@ -108,6 +108,14 @@ final class Options {
 			'type'    => 'bool',
 			'default' => false,
 		),
+		'assets.async_js'              => array(
+			'type'    => 'bool',
+			'default' => false,
+		),
+		'assets.js_exclude'            => array(
+			'type'    => 'string_list',
+			'default' => array( 'jquery-core', 'jquery-migrate' ),
+		),
 		'assets.lazy_load'             => array(
 			'type'    => 'bool',
 			'default' => true,

@@ -3,7 +3,7 @@
  * Plugin Name:       WP Shield & Speed
  * Plugin URI:        https://github.com/mr-mohamad-mr/wp-shield-speed
  * Description:       Security hardening, a performance toolkit and scheduled scans with a report dashboard.
- * Version:           0.1.0
+ * Version:           0.2.0
  * Requires at least: 6.2
  * Requires PHP:      8.1
  * Author:            Mamad Mirza
@@ -22,7 +22,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WPSS_VERSION', '0.1.0' );
+define( 'WPSS_VERSION', '0.2.0' );
 define( 'WPSS_FILE', __FILE__ );
 define( 'WPSS_DIR', plugin_dir_path( __FILE__ ) );
 define( 'WPSS_MIN_PHP', '8.1' );
