@@ -19,3 +19,13 @@
 - WPCS's FunctionComment sniff rejects `list<T>` in `@param`; parameters use `T[]` while `@return` keeps `list<T>`.
 - Integration bootstrap blocks outbound HTTP via `pre_http_request` so probes fail fast and tests stay deterministic.
 - Results: unit 228 tests / 674 assertions; integration 31 tests / 178 assertions; PHPCS clean. Version bumped to 0.2.0.
+
+## 2026-12-17 (evening): Stage 3
+
+- Fresh sandbox once more; same apt + codeload.github.com lock workaround; stage 2 suite green before any change (228/674, 31/178).
+- UI drives the existing REST v1 routes from JavaScript and admin-post handlers for the no-JavaScript path, so there is one set of business rules (`FixService`, `ScanEngine`, `DbCleaner`, `PageCacheStore`).
+- Settings API pitfall: `Options::update()` also goes through the registered `sanitize_option` callback, and an unchecked checkbox is simply absent from a form post. The callback therefore only applies "missing checkbox = off" when the form marker `_wpss_form` is posted; programmatic updates (REST, CLI, one-click fixes) are untouched. Both paths have integration tests.
+- Calling `do_action( 'admin_init' )` in integration tests triggers core's update checks (network); tests register the Settings API pieces directly instead.
+- WPCS flags `$return` / `$class` parameter names; renamed. `Ui::size()` wraps `size_format()` which can return false.
+- No browser in the sandbox: `admin.js` was syntax-checked and run in Node against a fake DOM (fix updates badge, message and buttons; request carries the REST nonce).
+- Results: unit 288 tests / 959 assertions; integration 63 tests / 326 assertions; PHPCS clean. Version bumped to 0.3.0.

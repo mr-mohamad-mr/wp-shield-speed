@@ -83,6 +83,7 @@ final class PluginTest extends TestCase {
 	public function test_boot_migrates_registers_modules_once(): void {
 		Functions\expect( 'load_plugin_textdomain' )->once();
 		Functions\when( 'plugin_basename' )->justReturn( 'wp-shield-speed/wp-shield-speed.php' );
+		Functions\when( 'is_admin' )->justReturn( false );
 		Actions\expectDone( 'wpss_booted' )->once();
 
 		$container = new Container();
@@ -111,7 +112,7 @@ final class PluginTest extends TestCase {
 	public function test_instance_is_shared(): void {
 		$this->assertSame( Plugin::instance(), Plugin::instance() );
 		$this->assertSame( Hardening::class, Plugin::modules()[0] );
-		$this->assertCount( 9, Plugin::modules() );
+		$this->assertCount( 11, Plugin::modules() );
 		$c = ( new Plugin( new Container() ) )->container();
 		foreach ( Plugin::modules() as $id ) {
 			$this->assertInstanceOf( \WPShieldSpeed\Core\ModuleInterface::class, $c->get( $id ), $id );

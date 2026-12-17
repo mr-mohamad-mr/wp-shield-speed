@@ -9,6 +9,14 @@ declare(strict_types=1);
 
 namespace WPShieldSpeed;
 
+use WPShieldSpeed\Admin\ActionHandler;
+use WPShieldSpeed\Admin\AdminModule;
+use WPShieldSpeed\Admin\Notices;
+use WPShieldSpeed\Admin\Pages\FindingsPage;
+use WPShieldSpeed\Admin\Pages\HistoryPage;
+use WPShieldSpeed\Admin\Pages\OverviewPage;
+use WPShieldSpeed\Admin\Pages\ToolsPage;
+use WPShieldSpeed\Admin\SettingsPage;
 use WPShieldSpeed\Checks\CheckRegistry;
 use WPShieldSpeed\Checks\FixService;
 use WPShieldSpeed\Checks\Performance;
@@ -108,6 +116,8 @@ final class Plugin {
 			Scheduler::class,
 			Notifier::class,
 			RestController::class,
+			AdminModule::class,
+			ActionHandler::class,
 		);
 	}
 
@@ -256,6 +266,39 @@ final class Plugin {
 				$c->get( DbCleaner::class )
 			)
 		);
+
+		// Admin UI.
+		$c->set( Notices::class, static fn() => new Notices() );
+		$c->set( OverviewPage::class, static fn( Container $c ) => new OverviewPage( $c->get( ScanStore::class ), $c->get( Options::class ) ) );
+		$c->set( FindingsPage::class, static fn( Container $c ) => new FindingsPage( $c->get( ScanStore::class ) ) );
+		$c->set( HistoryPage::class, static fn( Container $c ) => new HistoryPage( $c->get( ScanStore::class ), $c->get( CheckRegistry::class ) ) );
+		$c->set(
+			ToolsPage::class,
+			static fn( Container $c ) => new ToolsPage( $c->get( PageCacheStore::class ), $c->get( DbCleaner::class ), $c->get( Options::class ) )
+		);
+		$c->set( SettingsPage::class, static fn( Container $c ) => new SettingsPage( $c->get( Options::class ) ) );
+		$c->set(
+			AdminModule::class,
+			static fn( Container $c ) => new AdminModule(
+				$c->get( OverviewPage::class ),
+				$c->get( FindingsPage::class ),
+				$c->get( HistoryPage::class ),
+				$c->get( ToolsPage::class ),
+				$c->get( SettingsPage::class ),
+				$c->get( Notices::class )
+			)
+		);
+		$c->set(
+			ActionHandler::class,
+			static fn( Container $c ) => new ActionHandler(
+				$c->get( ScanEngine::class ),
+				$c->get( FixService::class ),
+				$c->get( PageCacheStore::class ),
+				$c->get( DbCleaner::class ),
+				$c->get( Notices::class )
+			)
+		);
+
 		$c->set(
 			ShieldCommand::class,
 			static fn( Container $c ) => new ShieldCommand(

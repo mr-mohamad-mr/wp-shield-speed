@@ -6,8 +6,8 @@ WP Shield & Speed is built in four stages. Every stage must end with green tests
 |---|-------|--------|
 | 1 | Architecture + backend core | ✅ done (2026-12-16) |
 | 2 | Key feature layer: full security checks + fixes, performance toolkit, scheduler + scan engine + scoring, REST + WP-CLI | ✅ done (2026-12-17) |
-| 3 | Admin UI: dashboard, findings, history, settings | ⏳ next |
-| 4 | Full tests, demo seed, Docker, README, CI, licence → publish | ⬜ |
+| 3 | Admin UI: dashboard, findings, history, settings | ✅ done (2026-12-17) |
+| 4 | Full tests, demo seed, Docker, README, CI, licence → publish | ⏳ next |
 
 ## Stage 1: Architecture + backend core ✅
 
@@ -51,9 +51,27 @@ Test results at the end of stage 2 (run in the sandbox, PHP 8.4.28, WordPress 7.
 - Integration: 31 tests, 178 assertions, all passing (outbound HTTP is blocked in the suite; checksum and REST tests use real WordPress APIs).
 - PHPCS (WordPress standard): 0 errors, 0 warnings.
 
-## Stage 3 plan
+## Stage 3: Admin UI ✅
 
-- Top-level admin menu with overview (score cards per category, grade, last scan, run-scan button).
-- Findings list with severity/status filters and fix/revert buttons (nonces + capability checks, REST or admin-post handlers).
-- Scan history with diff view; settings page on the Settings API with every `Options` key; database cleanup and cache flush tools.
-- Lightweight vanilla JS/CSS, everything escaped and sanitised, i18n-ready.
+**Screens** (top-level menu "Shield & Speed", capability `manage_options`, filterable with `wpss_capability`):
+- **Overview**: overall / security / performance score rings with grade and score change, last scan details, "Needs attention" (five worst problems, linked to the finding), score trend sparkline (inline SVG), pass/warn/fail counts, next scheduled scan, run-scan form (full / security / performance).
+- **Findings**: findings of the latest scan, problems first ordered by penalty; GET filters for status, severity and category; fix / undo buttons only for fixable checks (fix shown for problems, undo for passing checks); "Fix everything fixable".
+- **History**: paginated scan list with score, grade, change and problem count; scan detail with score cards, diff against the previous scan of the same type (new / resolved / still open by check title) and the full check list (read-only).
+- **Tools**: page cache stats + clear, database cleanup with per-item counts and confirmation, autoloaded options report with the ten largest options.
+- **Settings**: Settings API (`register_setting`, sections, fields) for every `Options` key; a form marker lets checkboxes mean "off when absent" without breaking programmatic `Options::update()` calls.
+
+**How it works**
+- `Admin\AdminModule` (menu, assets on our screens only, one-shot notices, Plugins-screen links), `Admin\ActionHandler` (admin-post handlers for scan / fix / revert / fix-all / flush / clean: capability + nonce bound to the action and check id, redirect target limited to our screens), `Admin\Notices`, `Admin\Ui` (labels, score card, sparkline, badges), `Admin\SettingsPage`, `Admin\Pages\{Overview,Findings,History,Tools}Page` and `FindingsTable`.
+- Every form works without JavaScript (posts to admin-post.php). `assets/js/admin.js` (vanilla, no libraries, `textContent` only) intercepts the forms and calls the same REST v1 routes with the `wp_rest` nonce, updating a finding in place after a fix/undo; `assets/css/admin.css` uses logical properties (RTL-safe), no remote assets.
+- Everything printed is escaped at output; inputs are sanitised (`sanitize_key`, allow-lists for screens, scan types and cleanup items).
+
+Test results at the end of stage 3 (run in the sandbox, PHP 8.4.28, WordPress 7.2, MariaDB):
+- Unit: 288 tests, 959 assertions, all passing.
+- Integration: 63 tests, 326 assertions, all passing (screens rendered by real WordPress, nonce / capability refusal, settings round trip, JS-to-REST route contract).
+- PHPCS (WordPress standard): 0 errors, 0 warnings.
+- Not verified in a real browser (none available in the sandbox): the JS was exercised in Node against a fake DOM and the REST contract is covered by integration tests; the layout is checked for real in stage 4 (Docker / CI) and screenshots are only added if actually taken.
+
+## Stage 4 plan
+
+- Fill remaining test gaps (unit + integration), demo seed command (`wp shield demo seed|clear` with sample scan history), Docker (docker-compose: WordPress + MariaDB + mounted plugin + test runner), README (screenshots only if really taken), GitHub Actions CI (PHP 8.1 / 8.2 / 8.3 matrix, PHPCS, unit + integration with a MySQL service), MIT licence in the name Mamad Mirza.
+- Then publish (public repo, CI green, About/topics, v1.0.0 release, Dependabot, issue/PR templates, profile README).
