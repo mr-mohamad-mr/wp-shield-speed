@@ -38,3 +38,5 @@
 - wp-cli.phar is not downloadable from the GitHub releases URL through the sandbox proxy (404); the nightly build from `raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar` works and was used to run the real `wp shield` commands end to end.
 - No Docker in the sandbox: compose, Dockerfile and scripts are only syntax/YAML-checked. CI on GitHub is the first real run of the matrix.
 - Results: unit 296 tests / 1020 assertions; integration 69 tests / 394 assertions; PHPCS clean. Version 1.0.0.
+- Published 2026-12-18: repo created through the browser (the GitHub connector has no repo-create endpoint; it does push, releases, contents and Actions). Topics also need the browser, and only work once the repo has a commit (an empty repo shows no About panel). The browser unticked Releases/Packages in the About dialog on its own; Releases was re-ticked. Dependabot opened its first PRs immediately (checkout 4 to 7, phpunit-polyfills 4.0.0, ...); left for review.
+- First CI run on 8d2518e: 7/7 jobs green (PHPCS, unit 8.1/8.2/8.3, integration 8.1/8.2/8.3 on MySQL 8).

@@ -35,8 +35,10 @@ works without JavaScript, and the small vanilla script only upgrades the buttons
 
 ## Install
 
-1. Download the zip from the [latest release](https://github.com/mr-mohamad-mr/wp-shield-speed/releases/latest)
-   (or run `bin/build-zip.sh` in a clone).
+1. Get the plugin zip: run `bin/build-zip.sh` in a clone (it produces `build/wp-shield-speed-<version>.zip` with the
+   right folder name), or download *Source code (zip)* from the
+   [latest release](https://github.com/mr-mohamad-mr/wp-shield-speed/releases/latest) and rename its folder to
+   `wp-shield-speed` before uploading.
 2. In WordPress, go to **Plugins → Add New → Upload Plugin**, upload it and activate.
 3. Open **Shield & Speed** in the admin menu and run your first scan.
 
