@@ -29,7 +29,7 @@ final class Ui {
 	/**
 	 * Screens in menu order: slug => label.
 	 *
-	 * @return array<string, string>
+	 * @return array<non-falsy-string, string>
 	 */
 	public static function screens(): array {
 		return array(

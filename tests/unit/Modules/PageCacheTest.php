@@ -19,9 +19,26 @@ final class PageCacheTest extends TestCase {
 	public function test_flush_hooks_always_registered_but_serving_only_when_enabled(): void {
 		$module = $this->module( new Options() );
 		$module->register();
-		$this->assertNotFalse( has_action( 'save_post', array( $module, 'flush' ) ) );
-		$this->assertNotFalse( has_action( 'update_option_wpss_settings', array( $module, 'flush' ) ) );
+		$this->assertNotFalse( has_action( 'save_post', array( $module, 'on_content_changed' ) ) );
+		$this->assertNotFalse( has_action( 'update_option_wpss_settings', array( $module, 'on_content_changed' ) ) );
 		$this->assertFalse( has_action( 'template_redirect', array( $module, 'start' ) ) );
+	}
+
+	public function test_content_change_callback_flushes_and_returns_nothing(): void {
+		\Brain\Monkey\Functions\when( 'wp_mkdir_p' )->alias( fn( $d ) => is_dir( $d ) || mkdir( $d, 0755, true ) );
+		\Brain\Monkey\Functions\when( 'wp_delete_file' )->alias( fn( $f ) => unlink( $f ) );
+		$dir   = sys_get_temp_dir() . '/wpss-flush-' . uniqid();
+		$store = new PageCacheStore( $dir );
+		$this->assertTrue( $store->put( 'example.test', '/hello/', '<html>' . str_repeat( 'x', 300 ) . '</html>' ) );
+		$module = new PageCache( new Options(), $store, new FakeEnvironment( array() ) );
+
+		$this->assertNull( $module->on_content_changed() );
+		$this->assertSame( 0, $store->flush(), 'The callback already removed every cached page.' );
+	}
+
+	public function test_timing_value_uses_request_start(): void {
+		$this->assertSame( 'wpss-cache;desc="hit";dur=12.5', PageCache::timing_value( 'hit', array( 'REQUEST_TIME_FLOAT' => 100.0 ), 100.0125 ) );
+		$this->assertSame( 'wpss-cache;desc="bypass"', PageCache::timing_value( 'bypass', array(), 100.0 ) );
 	}
 
 	public function test_enabled_registers_template_redirect(): void {

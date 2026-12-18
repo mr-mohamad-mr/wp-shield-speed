@@ -94,6 +94,12 @@ final class OptionsTest extends TestCase {
 		$this->assertSame( array( '/cart', '/shop/*', '/xscript' ), $clean['cache.exclude_paths'] );
 	}
 
+	public function test_string_list_drops_invalid_utf8_without_deprecation_notice(): void {
+		// preg_replace() with /u returns null for malformed UTF-8; trim( null ) is deprecated on PHP 8.1+.
+		$clean = ( new Options() )->sanitize( array( 'cache.exclude_paths' => array( "/ok\xC3\x28", '/fine' ) ) );
+		$this->assertSame( array( '/fine' ), $clean['cache.exclude_paths'] );
+	}
+
 	public function test_string_list_non_array_falls_back_to_default(): void {
 		$clean = ( new Options() )->sanitize( array( 'cache.exclude_paths' => 42 ) );
 		$this->assertSame( Options::defaults()['cache.exclude_paths'], $clean['cache.exclude_paths'] );

@@ -26,7 +26,13 @@ class InMemoryScanStore implements ScanStore {
 
 	private int $next = 1;
 
+	/** When true, create() fails the way $wpdb->insert() does on a missing table (id 0). */
+	public bool $fail_create = false;
+
 	public function create( string $type, string $trigger, string $started_at ): int {
+		if ( $this->fail_create ) {
+			return 0;
+		}
 		$id                 = $this->next++;
 		$this->scans[ $id ] = array(
 			'id'          => $id,

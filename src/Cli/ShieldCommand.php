@@ -381,6 +381,10 @@ final class ShieldCommand {
 			return;
 		}
 		$ids = $this->demo->seed( $scans );
+		if ( array() === $ids ) {
+			\WP_CLI::error( 'No sample scans were created. Check that the plugin tables exist (deactivate and reactivate the plugin).' );
+			return;
+		}
 		\WP_CLI::success( sprintf( 'Created %d sample scans (#%d to #%d). Remove them with `wp shield demo clear`.', count( $ids ), min( $ids ), max( $ids ) ) );
 	}
 
@@ -402,16 +406,18 @@ final class ShieldCommand {
 	 * @return list<array<string, string>>
 	 */
 	private static function rows( array $findings ): array {
-		return array_map(
-			static fn( Finding $f ) => array(
-				'check'    => $f->check_id,
-				'category' => $f->category,
-				'status'   => $f->status->value,
-				'severity' => $f->severity->value,
-				'fixable'  => $f->fixable ? 'yes' : 'no',
-				'message'  => $f->message,
-			),
-			$findings
+		return array_values(
+			array_map(
+				static fn( Finding $f ) => array(
+					'check'    => $f->check_id,
+					'category' => $f->category,
+					'status'   => $f->status->value,
+					'severity' => $f->severity->value,
+					'fixable'  => $f->fixable ? 'yes' : 'no',
+					'message'  => $f->message,
+				),
+				$findings
+			)
 		);
 	}
 }

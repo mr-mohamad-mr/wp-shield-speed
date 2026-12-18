@@ -291,7 +291,7 @@ final class Options {
 					if ( ! is_scalar( $item ) ) {
 						continue;
 					}
-					$item = trim( preg_replace( '/[^\w\-\/\.\*]/u', '', (string) $item ) );
+					$item = trim( (string) preg_replace( '/[^\w\-\/\.\*]/u', '', (string) $item ) );
 					if ( '' !== $item ) {
 						$items[] = $item;
 					}

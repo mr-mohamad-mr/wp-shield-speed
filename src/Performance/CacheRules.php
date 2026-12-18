@@ -106,4 +106,36 @@ final class CacheRules {
 		}
 		return str_contains( $path, '..' ) ? null : $path;
 	}
+
+	/**
+	 * `Server-Timing` metric describing what the page cache did with this request.
+	 *
+	 * Lets anyone measure the cache from the outside (`curl -D -`, browser dev tools,
+	 * WordPress Performance Lab tooling) without a profiler: `wpss-cache;desc="hit";dur=3.1`.
+	 *
+	 * @param string     $state      hit, miss or bypass (any other characters are dropped).
+	 * @param float|null $elapsed_ms Milliseconds since the request started, when known.
+	 */
+	public static function server_timing( string $state, ?float $elapsed_ms ): string {
+		$state  = strtolower( (string) preg_replace( '/[^A-Za-z-]/', '', $state ) );
+		$metric = 'wpss-cache;desc="' . ( '' === $state ? 'unknown' : $state ) . '"';
+		if ( null !== $elapsed_ms && is_finite( $elapsed_ms ) && $elapsed_ms >= 0 ) {
+			$metric .= ';dur=' . number_format( $elapsed_ms, 1, '.', '' );
+		}
+		return $metric;
+	}
+
+	/**
+	 * Milliseconds since the request started, from REQUEST_TIME_FLOAT.
+	 *
+	 * @param array<string, mixed> $server $_SERVER.
+	 * @param float                $now    microtime( true ).
+	 */
+	public static function elapsed_ms( array $server, float $now ): ?float {
+		$start = $server['REQUEST_TIME_FLOAT'] ?? null;
+		if ( ! is_numeric( $start ) || (float) $start <= 0 || (float) $start > $now ) {
+			return null;
+		}
+		return ( $now - (float) $start ) * 1000;
+	}
 }

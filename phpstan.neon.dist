@@ -1,0 +1,15 @@
+# Static analysis for WP Shield & Speed (see README "Static analysis").
+# WordPress core stubs load through szepeviktor/phpstan-wordpress (phpstan/extension-installer).
+parameters:
+	level: 8
+	phpVersion: 80100
+	paths:
+		- wp-shield-speed.php
+		- uninstall.php
+		- src
+	bootstrapFiles:
+		- tests/phpstan/bootstrap.php
+	scanFiles:
+		- vendor/php-stubs/wp-cli-stubs/wp-cli-stubs.php
+		- vendor/php-stubs/wp-cli-stubs/wp-cli-commands-stubs.php
+	treatPhpDocTypesAsCertain: false

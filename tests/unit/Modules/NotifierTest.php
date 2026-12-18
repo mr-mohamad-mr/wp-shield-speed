@@ -63,9 +63,16 @@ final class NotifierTest extends TestCase {
 		$this->assertFalse( $this->notifier()->maybe_notify( 'not a report' ) );
 	}
 
+	public function test_action_callback_returns_nothing_but_still_sends(): void {
+		$this->wp_options['admin_email'] = 'owner@example.test';
+		Functions\when( 'is_email' )->returnArg();
+		Functions\expect( 'wp_mail' )->once()->andReturn( true );
+		$this->assertNull( $this->notifier()->on_scan_completed( self::report( 'cron', array( 'xmlrpc' ) ) ) );
+	}
+
 	public function test_registers_on_scan_completed(): void {
 		$n = $this->notifier();
 		$n->register();
-		$this->assertNotFalse( has_action( 'wpss_scan_completed', array( $n, 'maybe_notify' ) ) );
+		$this->assertNotFalse( has_action( 'wpss_scan_completed', array( $n, 'on_scan_completed' ) ) );
 	}
 }

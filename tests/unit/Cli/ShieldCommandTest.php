@@ -156,6 +156,18 @@ final class ShieldCommandTest extends TestCase {
 		$this->assertSame( 'Removed 3 sample scans.', self::last( 'success' ) );
 	}
 
+	public function test_demo_seed_errors_cleanly_when_no_scan_could_be_created(): void {
+		$this->store->fail_create = true;
+		try {
+			$this->command()->demo_seed( array(), array( 'scans' => '3' ) );
+			$this->fail( 'Expected WP_CLI::error to halt.' );
+		} catch ( CliHalt $halt ) {
+			$this->assertStringStartsWith( 'No sample scans were created.', (string) self::last( 'error' ) );
+		}
+		$this->assertSame( array(), $this->store->scans );
+		$this->assertSame( array(), $this->store->findings );
+	}
+
 	public function test_demo_seed_rejects_out_of_range_count(): void {
 		$this->expectException( CliHalt::class );
 		$this->command()->demo_seed( array(), array( 'scans' => '9' ) );

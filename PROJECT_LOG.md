@@ -40,3 +40,13 @@
 - Results: unit 296 tests / 1020 assertions; integration 69 tests / 394 assertions; PHPCS clean. Version 1.0.0.
 - Published 2026-12-18: repo created through the browser (the GitHub connector has no repo-create endpoint; it does push, releases, contents and Actions). Topics also need the browser, and only work once the repo has a commit (an empty repo shows no About panel). The browser unticked Releases/Packages in the About dialog on its own; Releases was re-ticked. Dependabot opened its first PRs immediately (checkout 4 to 7, phpunit-polyfills 4.0.0, ...); left for review.
 - First CI run on 8d2518e: 7/7 jobs green (PHPCS, unit 8.1/8.2/8.3, integration 8.1/8.2/8.3 on MySQL 8).
+
+## 2026-12-18 — v1.1.0 upgrade with the skills library
+
+- Fetched the agent skills index fresh (agent-skills-index, 8,943 skills) and searched it for WordPress/PHP security, performance and docs skills. Used as reference: `wp-phpstan`, `wp-performance`, `wp-plugin-directory-guidelines` (WordPress/agent-skills) and `wp-guard` (amelnagdy/guard-skills).
+- PHPStan 2 at level 8 with `szepeviktor/phpstan-wordpress` and `php-stubs/wp-cli-stubs`; `treatPhpDocTypesAsCertain: false` because WordPress filters can return anything, so defensive runtime checks stay. New CI job and `composer analyse`.
+- Real bugs it found, each with a regression test: action callbacks returning values (Notifier, PageCache now register void `on_*` callbacks); `preg_replace()` with `/u` returns null on invalid UTF-8, so `trim( null )` raised a PHP 8.1 deprecation in the cache exclusion sanitiser; `DemoSeeder` kept going with id 0 when the insert failed (missing tables) and the CLI then called `min()`/`max()` on an empty array.
+- wp-guard self-check over output escaping, request handling, `$wpdb` usage, options autoload: nothing new to fix.
+- Page cache sends `Server-Timing: wpss-cache;desc="hit|miss|bypass";dur=…` (appended, not replacing other metrics).
+- `readme.txt` in WordPress.org format with External services disclosure; `tests/unit/Meta/ReadmeTest.php` keeps it in step with the plugin header. Not changed: Guideline 17 discourages "WP" at the start of a directory name; renaming the plugin is a public decision for Mamad.
+- Results: unit 308 tests / 1058 assertions; integration 69 tests / 394 assertions (WP 7.2 + MariaDB, PHP 8.4.29); PHPCS clean; PHPStan level 8 no errors. Version 1.1.0.

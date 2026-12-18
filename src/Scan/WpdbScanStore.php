@@ -163,7 +163,7 @@ final class WpdbScanStore implements ScanStore {
 			$wpdb->prepare( "SELECT * FROM {$this->schema->findings_table()} WHERE scan_id = %d ORDER BY id ASC", $scan_id ),
 			ARRAY_A
 		);
-		return array_map( array( Finding::class, 'from_row' ), is_array( $rows ) ? $rows : array() );
+		return array_values( array_map( array( Finding::class, 'from_row' ), is_array( $rows ) ? $rows : array() ) );
 	}
 
 	/**
@@ -186,7 +186,7 @@ final class WpdbScanStore implements ScanStore {
 		$total = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
 
 		return array(
-			'items' => array_map( array( self::class, 'hydrate' ), is_array( $rows ) ? $rows : array() ),
+			'items' => array_values( array_map( array( self::class, 'hydrate' ), is_array( $rows ) ? $rows : array() ) ),
 			'total' => $total,
 		);
 	}

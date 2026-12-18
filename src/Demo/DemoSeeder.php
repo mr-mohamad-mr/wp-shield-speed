@@ -70,7 +70,7 @@ final class DemoSeeder {
 	 *
 	 * @param int      $count Scans to create (2 to 8; the story's last steps are used).
 	 * @param int|null $now   Unix time of "now" (defaults to the current time).
-	 * @return int[] Ids of the new scans, oldest first.
+	 * @return int[] Ids of the new scans, oldest first (empty when the store could not create a scan).
 	 */
 	public function seed( int $count = self::MAX_SCANS, ?int $now = null ): array {
 		$count = max( 2, min( self::MAX_SCANS, $count ) );
@@ -87,6 +87,10 @@ final class DemoSeeder {
 			$findings = $this->findings( $step );
 
 			$id = $this->store->create( 'full', self::TRIGGER, gmdate( 'Y-m-d H:i:s', $started ) );
+			if ( $id <= 0 ) {
+				// The insert failed (for example the tables are missing); stop instead of writing orphan findings.
+				break;
+			}
 
 			$category_scores = $this->scorer->category_scores( $findings );
 			$score           = $this->scorer->overall( $category_scores );

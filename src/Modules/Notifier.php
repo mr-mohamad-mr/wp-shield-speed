@@ -37,7 +37,16 @@ final class Notifier implements ModuleInterface {
 
 	/** {@inheritDoc} */
 	public function register(): void {
-		add_action( 'wpss_scan_completed', array( $this, 'maybe_notify' ) );
+		add_action( 'wpss_scan_completed', array( $this, 'on_scan_completed' ) );
+	}
+
+	/**
+	 * Action callback for `wpss_scan_completed`. Actions must not return a value.
+	 *
+	 * @param mixed $report Report passed by the action.
+	 */
+	public function on_scan_completed( $report ): void {
+		$this->maybe_notify( $report );
 	}
 
 	/**

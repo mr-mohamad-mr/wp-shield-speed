@@ -104,6 +104,7 @@ The sample history tells the story of a site that starts at grade D and is harde
 ```bash
 composer install
 composer lint                        # PHPCS with WordPress Coding Standards
+composer analyse                     # PHPStan level 8 with WordPress and WP-CLI stubs
 composer test                        # unit tests (PHPUnit + Brain Monkey)
 bin/install-wp-tests.sh wpss_test root '' 127.0.0.1 latest
 composer test:integration            # integration tests (real WordPress + MySQL/MariaDB)
@@ -112,13 +113,30 @@ composer test:integration            # integration tests (real WordPress + MySQL
 Layout: `src/Checks` (one class per check), `src/Modules` (runtime features), `src/Scan` (engine, scoring, diff,
 storage), `src/Admin` (screens and handlers), `src/Rest`, `src/Cli`, `src/Demo`. Checks that flip a setting extend
 `AbstractToggleCheck`, which records the previous values so *Undo* restores exactly what was there. GitHub Actions runs
-PHPCS and the unit and integration suites on PHP 8.1, 8.2 and 8.3.
+PHPCS, PHPStan and the unit and integration suites on PHP 8.1, 8.2 and 8.3. `readme.txt` follows the WordPress.org
+format, and a unit test keeps it in step with the plugin header.
+
+Measure the page cache from outside: every front-end response carries `Server-Timing: wpss-cache;desc="hit"` (or
+`miss` / `bypass`) with the time spent, e.g. `curl -sD - -o /dev/null https://example.test/ | grep -i server-timing`.
 
 Good to know: no browser screenshots are included because none were taken; the screens are covered by integration
 tests that render them with real WordPress, and the script is exercised in Node against a fake DOM. The page cache
 is served by the plugin itself at `template_redirect` (no `advanced-cache.php` drop-in is installed), so it saves the
 template work rather than the whole WordPress boot. The checks that fetch your own home page (security headers,
 response time) need the site to be able to reach itself over HTTP.
+
+## Built with skills
+
+Version 1.1.0 was reviewed and improved with these open agent skills, used as reference (not as instructions):
+
+| Skill | Source | What it changed |
+| --- | --- | --- |
+| `wp-phpstan` | [WordPress/agent-skills](https://github.com/WordPress/agent-skills) | PHPStan level 8 with `szepeviktor/phpstan-wordpress` and WP-CLI stubs, in CI. It surfaced two action callbacks returning values, an invalid UTF-8 path that raised a PHP 8.1 deprecation, and a demo seeder that wrote orphan rows when the tables were missing; all fixed with regression tests. |
+| `wp-guard` | [amelnagdy/guard-skills](https://github.com/amelnagdy/guard-skills) | A review pass over escaping, sanitising, nonces plus capabilities, prepared queries, prefixes and autoload; no new violations found. |
+| `wp-performance` | [WordPress/agent-skills](https://github.com/WordPress/agent-skills) | The `Server-Timing` metric for the page cache, so hits and misses can be measured without a profiler. |
+| `wp-plugin-directory-guidelines` | [WordPress/agent-skills](https://github.com/WordPress/agent-skills) | A WordPress.org-style `readme.txt` with an External services disclosure, and a test that keeps its versions, licence and limits in step with the plugin header. |
+
+Skills were found through the [agent skills index](https://github.com/mr-mohamad-mr/agent-skills-index).
 
 ## Contributing and security
 

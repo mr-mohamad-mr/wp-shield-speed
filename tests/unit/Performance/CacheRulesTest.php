@@ -62,6 +62,20 @@ final class CacheRulesTest extends TestCase {
 		$this->assertNull( self::reason( '/shop/a/public', 'GET', array(), array(), $exclude ) );
 	}
 
+	public function test_server_timing_metric(): void {
+		$this->assertSame( 'wpss-cache;desc="hit";dur=3.1', CacheRules::server_timing( 'hit', 3.14159 ) );
+		$this->assertSame( 'wpss-cache;desc="miss"', CacheRules::server_timing( 'MISS', null ) );
+		$this->assertSame( 'wpss-cache;desc="bypass"', CacheRules::server_timing( 'by"pass;', -5.0 ), 'Quotes and separators cannot break the header; negative durations are dropped.' );
+		$this->assertSame( 'wpss-cache;desc="unknown"', CacheRules::server_timing( '"";', INF ) );
+	}
+
+	public function test_elapsed_ms_from_request_time_float(): void {
+		$this->assertEqualsWithDelta( 250.0, CacheRules::elapsed_ms( array( 'REQUEST_TIME_FLOAT' => 1000.0 ), 1000.25 ), 0.0001 );
+		$this->assertNull( CacheRules::elapsed_ms( array(), 1000.0 ) );
+		$this->assertNull( CacheRules::elapsed_ms( array( 'REQUEST_TIME_FLOAT' => 'abc' ), 1000.0 ) );
+		$this->assertNull( CacheRules::elapsed_ms( array( 'REQUEST_TIME_FLOAT' => 2000.0 ), 1000.0 ), 'A start in the future is ignored.' );
+	}
+
 	public function test_path_normalisation(): void {
 		$this->assertSame( '/', CacheRules::path( array() ) );
 		$this->assertSame( '/x/', CacheRules::path( array( 'REQUEST_URI' => '/x/?a=1' ) ) );

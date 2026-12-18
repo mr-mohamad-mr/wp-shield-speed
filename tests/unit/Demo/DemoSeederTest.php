@@ -31,6 +31,13 @@ final class DemoSeederTest extends TestCase {
 		return new DemoSeeder( $registry, $this->store, new Scorer() );
 	}
 
+	public function test_stops_without_orphan_findings_when_the_store_cannot_create_a_scan(): void {
+		$this->store->fail_create = true;
+		$this->assertSame( array(), $this->seeder()->seed( 4, gmmktime( 12, 0, 0, 12, 18, 2026 ) ) );
+		$this->assertSame( array(), $this->store->scans );
+		$this->assertSame( array(), $this->store->findings );
+	}
+
 	public function test_seeds_eight_scans_oldest_first_two_days_apart(): void {
 		$now = gmmktime( 12, 0, 0, 12, 18, 2026 );
 		$ids = $this->seeder()->seed( 8, $now );
