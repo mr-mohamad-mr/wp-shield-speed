@@ -1,0 +1,74 @@
+# Local playground and test runner for WP Shield & Speed.
+#
+#   docker compose up -d                 # WordPress on http://localhost:8080 with the plugin mounted
+#   docker compose run --rm setup        # install WordPress, activate the plugin, seed demo scans
+#   docker compose run --rm tests        # PHPCS + unit + integration tests against MariaDB
+#
+# Local use only: the credentials below are throwaway development values.
+name: wp-shield-speed
+
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_ROOT_PASSWORD: root
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wp
+      MARIADB_PASSWORD: wp
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  wordpress:
+    image: wordpress:php8.3-apache
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${WPSS_PORT:-8080}:80"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_NAME: wordpress
+      WORDPRESS_DB_USER: wp
+      WORDPRESS_DB_PASSWORD: wp
+      WORDPRESS_DEBUG: "1"
+    volumes:
+      - wp_data:/var/www/html
+      - .:/var/www/html/wp-content/plugins/wp-shield-speed
+
+  setup:
+    image: wordpress:cli-php8.3
+    profiles: ["setup"]
+    depends_on:
+      - wordpress
+    user: "33:33"
+    environment:
+      WPSS_URL: "http://localhost:${WPSS_PORT:-8080}"
+    volumes:
+      - wp_data:/var/www/html
+      - .:/var/www/html/wp-content/plugins/wp-shield-speed
+    entrypoint: ["sh", "/var/www/html/wp-content/plugins/wp-shield-speed/docker/setup.sh"]
+
+  tests:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.test
+    profiles: ["tests"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_ROOT_PASSWORD: root
+    volumes:
+      - .:/app
+    working_dir: /app
+    command: ["bash", "docker/run-tests.sh"]
+
+volumes:
+  db_data:
+  wp_data:

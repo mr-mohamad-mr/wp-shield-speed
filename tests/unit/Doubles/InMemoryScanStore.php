@@ -96,4 +96,15 @@ class InMemoryScanStore implements ScanStore {
 		}
 		return count( $drop );
 	}
+
+	public function delete_by_trigger( string $trigger ): int {
+		$count = 0;
+		foreach ( $this->scans as $id => $scan ) {
+			if ( $trigger === $scan['trigger'] ) {
+				unset( $this->scans[ $id ], $this->findings[ $id ] );
+				++$count;
+			}
+		}
+		return $count;
+	}
 }

@@ -1,0 +1,17 @@
+name: Feature request
+description: Suggest a new check, fix or performance tool
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
+      description: For a new check, say what it looks at and whether a safe, reversible fix exists.
+    validations:
+      required: true

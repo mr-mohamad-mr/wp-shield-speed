@@ -9,6 +9,7 @@ use WPShieldSpeed\Checks\CheckResult;
 use WPShieldSpeed\Checks\FixService;
 use WPShieldSpeed\Checks\Security\XmlRpcCheck;
 use WPShieldSpeed\Cli\ShieldCommand;
+use WPShieldSpeed\Demo\DemoSeeder;
 use WPShieldSpeed\Performance\DbCleaner;
 use WPShieldSpeed\Performance\PageCacheStore;
 use WPShieldSpeed\Scan\ScanEngine;
@@ -43,7 +44,7 @@ final class ShieldCommandTest extends TestCase {
 		$registry->add( new XmlRpcCheck( $this->options ) );
 		$registry->add( new StubCheck( 'advisory', CheckResult::pass( 'fine' ) ) );
 		$engine = new ScanEngine( $registry, $this->store, new Scorer(), $this->options, static fn() => '2026-12-17 06:00:00' );
-		return new ShieldCommand( $engine, $this->store, $registry, new FixService( $registry ), $this->cache, $this->db );
+		return new ShieldCommand( $engine, $this->store, $registry, new FixService( $registry ), $this->cache, $this->db, new DemoSeeder( $registry, $this->store, new Scorer() ) );
 	}
 
 	private static function last( string $type ): ?string {
@@ -58,7 +59,7 @@ final class ShieldCommandTest extends TestCase {
 	public function test_registers_all_subcommands(): void {
 		ShieldCommand::register( $this->command() );
 		$this->assertSame(
-			array( 'shield scan', 'shield fix', 'shield checks', 'shield history', 'shield cache flush', 'shield cache status', 'shield db stats', 'shield db clean' ),
+			array( 'shield scan', 'shield fix', 'shield checks', 'shield history', 'shield cache flush', 'shield cache status', 'shield db stats', 'shield db clean', 'shield demo seed', 'shield demo clear' ),
 			array_keys( \WP_CLI::$commands )
 		);
 	}
@@ -143,5 +144,20 @@ final class ShieldCommandTest extends TestCase {
 
 		$this->expectException( CliHalt::class );
 		$command->db_clean( array( 'users' ), array() );
+	}
+
+	public function test_demo_seed_and_clear(): void {
+		$this->command()->demo_seed( array(), array( 'scans' => '3' ) );
+		$this->assertCount( 3, $this->store->scans );
+		$this->assertStringStartsWith( 'Created 3 sample scans (#1 to #3).', self::last( 'success' ) );
+
+		$this->command()->demo_clear();
+		$this->assertSame( array(), $this->store->scans );
+		$this->assertSame( 'Removed 3 sample scans.', self::last( 'success' ) );
+	}
+
+	public function test_demo_seed_rejects_out_of_range_count(): void {
+		$this->expectException( CliHalt::class );
+		$this->command()->demo_seed( array(), array( 'scans' => '9' ) );
 	}
 }

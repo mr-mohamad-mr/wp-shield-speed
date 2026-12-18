@@ -79,4 +79,11 @@ interface ScanStore {
 	 * @param int $keep Scans to keep.
 	 */
 	public function prune( int $keep ): int;
+
+	/**
+	 * Delete every scan opened by one trigger, with its findings. Returns how many scans were deleted.
+	 *
+	 * @param string $trigger Trigger name.
+	 */
+	public function delete_by_trigger( string $trigger ): int;
 }

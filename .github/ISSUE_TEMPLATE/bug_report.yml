@@ -1,0 +1,34 @@
+name: Bug report
+description: Something does not work the way it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what did you see instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to Shield & Speed → Findings
+        2. Click "Fix" on …
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Plugin, WordPress and PHP versions (Tools → Site Health → Info has them).
+      placeholder: "WP Shield & Speed 1.0.0, WordPress 6.8, PHP 8.3"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output or log lines
+      description: WP-CLI output, PHP errors or browser console messages. Remove anything private.
+      render: shell

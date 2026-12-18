@@ -29,3 +29,12 @@
 - WPCS flags `$return` / `$class` parameter names; renamed. `Ui::size()` wraps `size_format()` which can return false.
 - No browser in the sandbox: `admin.js` was syntax-checked and run in Node against a fake DOM (fix updates badge, message and buttons; request carries the REST nonce).
 - Results: unit 288 tests / 959 assertions; integration 63 tests / 326 assertions; PHPCS clean. Version bumped to 0.3.0.
+
+## 2026-12-18: Stage 4
+
+- Fresh sandbox again (PHP 8.4.29); same apt + codeload.github.com lock workaround; stage 3 suite green before any change (288/959, 63/326).
+- `ScanStore` gained `delete_by_trigger()` so demo data can be removed without touching real scans; the demo seeder labels scans with the trigger `demo`. A real scan run right after seeding diffs against the newest demo scan (it is just the previous scan of the same type); clearing the demo data avoids that.
+- `uninstall.php` integration test: the WP test suite rewrites `DROP TABLE` into `DROP TEMPORARY TABLE`, so the test removes that filter, runs the real DDL, flushes the object cache (uninstall is its own request in real life) and re-activates the plugin in `tear_down` because DDL commits implicitly.
+- wp-cli.phar is not downloadable from the GitHub releases URL through the sandbox proxy (404); the nightly build from `raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar` works and was used to run the real `wp shield` commands end to end.
+- No Docker in the sandbox: compose, Dockerfile and scripts are only syntax/YAML-checked. CI on GitHub is the first real run of the matrix.
+- Results: unit 296 tests / 1020 assertions; integration 69 tests / 394 assertions; PHPCS clean. Version 1.0.0.

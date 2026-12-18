@@ -210,6 +210,22 @@ final class WpdbScanStore implements ScanStore {
 	}
 
 	/**
+	 * Delete every scan opened by one trigger, with its findings.
+	 *
+	 * @param string $trigger Trigger name.
+	 */
+	public function delete_by_trigger( string $trigger ): int {
+		global $wpdb;
+		$scans    = $this->schema->scans_table();
+		$findings = $this->schema->findings_table();
+
+		$wpdb->query(
+			$wpdb->prepare( "DELETE f FROM {$findings} f INNER JOIN {$scans} s ON s.id = f.scan_id WHERE s.trigger_source = %s", $trigger )
+		);
+		return (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$scans} WHERE trigger_source = %s", $trigger ) );
+	}
+
+	/**
 	 * Cast types and decode the summary.
 	 *
 	 * @param array<string, mixed> $row Raw row.

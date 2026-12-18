@@ -12,6 +12,7 @@ namespace WPShieldSpeed\Cli;
 use WPShieldSpeed\Checks\CheckRegistry;
 use WPShieldSpeed\Checks\FixableInterface;
 use WPShieldSpeed\Checks\FixService;
+use WPShieldSpeed\Demo\DemoSeeder;
 use WPShieldSpeed\Performance\DbCleaner;
 use WPShieldSpeed\Performance\PageCacheStore;
 use WPShieldSpeed\Scan\Finding;
@@ -39,6 +40,7 @@ final class ShieldCommand {
 	 * @param FixService     $fixer    Fixes.
 	 * @param PageCacheStore $cache    Page cache.
 	 * @param DbCleaner      $db       Database cleanup.
+	 * @param DemoSeeder     $demo     Sample scan history.
 	 */
 	public function __construct(
 		private ScanEngine $engine,
@@ -46,7 +48,8 @@ final class ShieldCommand {
 		private CheckRegistry $registry,
 		private FixService $fixer,
 		private PageCacheStore $cache,
-		private DbCleaner $db
+		private DbCleaner $db,
+		private DemoSeeder $demo
 	) {
 	}
 
@@ -64,6 +67,8 @@ final class ShieldCommand {
 		\WP_CLI::add_command( 'shield cache status', array( $command, 'cache_status' ) );
 		\WP_CLI::add_command( 'shield db stats', array( $command, 'db_stats' ) );
 		\WP_CLI::add_command( 'shield db clean', array( $command, 'db_clean' ) );
+		\WP_CLI::add_command( 'shield demo seed', array( $command, 'demo_seed' ) );
+		\WP_CLI::add_command( 'shield demo clear', array( $command, 'demo_clear' ) );
 	}
 
 	/**
@@ -344,6 +349,50 @@ final class ShieldCommand {
 			\WP_CLI::log( sprintf( '%s: %d removed', $item, $count ) );
 		}
 		\WP_CLI::success( 'Database cleaned.' );
+	}
+
+	/**
+	 * Add sample scan history (for demos and screenshots).
+	 *
+	 * Creates up to eight sample full scans, two days apart, that tell the story of a
+	 * site being hardened. They are labelled "demo" and never touch real findings or settings.
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--scans=<scans>]
+	 * : How many sample scans to create (2 to 8).
+	 * ---
+	 * default: 8
+	 * ---
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp shield demo seed
+	 *     wp shield demo clear
+	 *
+	 * @param string[]              $args       Positional arguments.
+	 * @param array<string, string> $assoc_args Options.
+	 */
+	public function demo_seed( array $args, array $assoc_args ): void {
+		unset( $args );
+		$scans = (int) ( $assoc_args['scans'] ?? DemoSeeder::MAX_SCANS );
+		if ( $scans < 2 || $scans > DemoSeeder::MAX_SCANS ) {
+			\WP_CLI::error( sprintf( '--scans must be between 2 and %d.', DemoSeeder::MAX_SCANS ) );
+			return;
+		}
+		$ids = $this->demo->seed( $scans );
+		\WP_CLI::success( sprintf( 'Created %d sample scans (#%d to #%d). Remove them with `wp shield demo clear`.', count( $ids ), min( $ids ), max( $ids ) ) );
+	}
+
+	/**
+	 * Remove the sample scan history created by `wp shield demo seed`.
+	 *
+	 * @param string[]              $args       Positional arguments.
+	 * @param array<string, string> $assoc_args Options.
+	 */
+	public function demo_clear( array $args = array(), array $assoc_args = array() ): void {
+		unset( $args, $assoc_args );
+		\WP_CLI::success( sprintf( 'Removed %d sample scans.', $this->demo->clear() ) );
 	}
 
 	/**

@@ -7,7 +7,7 @@ WP Shield & Speed is built in four stages. Every stage must end with green tests
 | 1 | Architecture + backend core | ✅ done (2026-12-16) |
 | 2 | Key feature layer: full security checks + fixes, performance toolkit, scheduler + scan engine + scoring, REST + WP-CLI | ✅ done (2026-12-17) |
 | 3 | Admin UI: dashboard, findings, history, settings | ✅ done (2026-12-17) |
-| 4 | Full tests, demo seed, Docker, README, CI, licence → publish | ⏳ next |
+| 4 | Full tests, demo seed, Docker, README, CI, licence → publish | ✅ built and verified locally (2026-12-18); publish + first CI run next |
 
 ## Stage 1: Architecture + backend core ✅
 
@@ -71,7 +71,21 @@ Test results at the end of stage 3 (run in the sandbox, PHP 8.4.28, WordPress 7.
 - PHPCS (WordPress standard): 0 errors, 0 warnings.
 - Not verified in a real browser (none available in the sandbox): the JS was exercised in Node against a fake DOM and the REST contract is covered by integration tests; the layout is checked for real in stage 4 (Docker / CI) and screenshots are only added if actually taken.
 
-## Stage 4 plan
+## Stage 4: Tests, demo data, Docker, README, CI, licence ✅
 
-- Fill remaining test gaps (unit + integration), demo seed command (`wp shield demo seed|clear` with sample scan history), Docker (docker-compose: WordPress + MariaDB + mounted plugin + test runner), README (screenshots only if really taken), GitHub Actions CI (PHP 8.1 / 8.2 / 8.3 matrix, PHPCS, unit + integration with a MySQL service), MIT licence in the name Mamad Mirza.
-- Then publish (public repo, CI green, About/topics, v1.0.0 release, Dependabot, issue/PR templates, profile README).
+- **Demo seed:** `Demo\DemoSeeder` writes up to eight deterministic sample full scans (two days apart) that tell the story of a site hardened over two weeks (grade D to A, with one small regression). It builds findings from the real registry (real titles, severities, fixability), scores them with the real `Scorer`, diffs them with `Diff`, and labels every scan with the trigger `demo`. `wp shield demo seed [--scans=2..8]` and `wp shield demo clear` (clear removes only `demo` scans and their findings, via the new `ScanStore::delete_by_trigger()`).
+- **Test gaps filled:** `uninstall.php` was untested; an integration test now runs it for real (tables dropped, options, transients, site transients, cron event and cache folder removed; other plugins' data kept). Demo seeder covered by unit tests (InMemory store) and integration tests (real registry, real tables, History screen, clear keeps real scans).
+- **Docker:** `docker-compose.yml` (MariaDB 11, `wordpress:php8.3-apache` with this folder mounted as the plugin, a `setup` service on `wordpress:cli-php8.3` that installs WordPress, activates the plugin and seeds the demo history, and a `tests` service built from `docker/Dockerfile.test` that runs PHPCS + unit + integration). The compose file and scripts are syntax-checked only: **there is no Docker in the sandbox, so the containers were not started here.**
+- **CI:** `.github/workflows/ci.yml`: PHPCS job, unit matrix PHP 8.1/8.2/8.3, integration matrix PHP 8.1/8.2/8.3 with a MySQL 8 service and the WordPress test library. Not yet run (the repo does not exist on GitHub yet).
+- **Repo files:** MIT `LICENSE` (Mamad Mirza), `README.md` (no screenshots: none were taken), `SECURITY.md`, Dependabot config (composer, actions, docker), issue forms, PR template, `bin/build-zip.sh` (release zip from `git archive`, honours `.gitattributes` export-ignore). Version 1.0.0.
+- **Verified with real WP-CLI** (wp-cli.phar nightly build against WordPress 7.2 + MariaDB in the sandbox): `wp plugin activate`, `shield demo seed` (8 scans, D to A), `shield history`, `shield checks`, `shield scan --problems`, `shield fix xmlrpc` and `--revert`, `shield cache flush`, `shield demo clear`, and the `--scans=9` error.
+
+Test results at the end of stage 4 (run in the sandbox, PHP 8.4.29, WordPress 7.2, MariaDB):
+- Unit: 296 tests, 1020 assertions, all passing.
+- Integration: 69 tests, 394 assertions, all passing.
+- PHPCS (WordPress standard): 0 errors, 0 warnings.
+- Not run in the sandbox: PHP 8.1 / 8.2 / 8.3 (only 8.4 is installed; PHPCompatibility with `testVersion 8.1-` is clean), MySQL 8 (MariaDB used here), Docker. These are what the GitHub Actions matrix is for.
+
+## Publish checklist
+
+Public repo `mr-mohamad-mr/wp-shield-speed`, push `main`, read back via API, first CI run green (fix anything it finds on 8.1/8.2/8.3/MySQL), About + topics, release v1.0.0 (attach `bin/build-zip.sh` zip), profile README featured entry, then tell the main chat and cancel the build task.

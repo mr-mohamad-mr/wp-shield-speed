@@ -22,6 +22,7 @@ use WPShieldSpeed\Checks\FixService;
 use WPShieldSpeed\Checks\Performance;
 use WPShieldSpeed\Checks\Security;
 use WPShieldSpeed\Cli\ShieldCommand;
+use WPShieldSpeed\Demo\DemoSeeder;
 use WPShieldSpeed\Core\Container;
 use WPShieldSpeed\Core\Environment;
 use WPShieldSpeed\Core\ModuleInterface;
@@ -307,7 +308,16 @@ final class Plugin {
 				$c->get( CheckRegistry::class ),
 				$c->get( FixService::class ),
 				$c->get( PageCacheStore::class ),
-				$c->get( DbCleaner::class )
+				$c->get( DbCleaner::class ),
+				$c->get( DemoSeeder::class )
+			)
+		);
+		$c->set(
+			DemoSeeder::class,
+			static fn( Container $c ) => new DemoSeeder(
+				$c->get( CheckRegistry::class ),
+				$c->get( ScanStore::class ),
+				$c->get( Scorer::class )
 			)
 		);
 	}
