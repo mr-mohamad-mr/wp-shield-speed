@@ -116,10 +116,8 @@ final class ShieldCommand {
 			$report = $this->engine->run( $type, 'cli' );
 		} catch ( ScanInProgressException $e ) {
 			\WP_CLI::error( $e->getMessage() );
-			return;
 		} catch ( \InvalidArgumentException $e ) {
 			\WP_CLI::error( $e->getMessage() );
-			return;
 		}
 
 		if ( 'json' === $format ) {
@@ -168,7 +166,6 @@ final class ShieldCommand {
 		if ( isset( $assoc_args['all'] ) ) {
 			if ( $revert ) {
 				\WP_CLI::error( '--all cannot be combined with --revert; name the checks to revert.' );
-				return;
 			}
 			$results = $this->fixer->apply_all();
 			if ( array() === $results ) {
@@ -178,7 +175,6 @@ final class ShieldCommand {
 		} else {
 			if ( array() === $args ) {
 				\WP_CLI::error( 'Name at least one check id, or use --all.' );
-				return;
 			}
 			$results = array();
 			foreach ( $args as $id ) {
@@ -198,7 +194,6 @@ final class ShieldCommand {
 
 		if ( $failed > 0 ) {
 			\WP_CLI::error( sprintf( '%d of %d failed.', $failed, count( $results ) ) );
-			return;
 		}
 		\WP_CLI::success( sprintf( '%d %s.', count( $results ), $revert ? 'reverted' : 'fixed' ) );
 	}
@@ -342,7 +337,6 @@ final class ShieldCommand {
 		$unknown = array_diff( $items, DbCleaner::ITEMS );
 		if ( array() !== $unknown ) {
 			\WP_CLI::error( 'Unknown item(s): ' . implode( ', ', $unknown ) );
-			return;
 		}
 		\WP_CLI::confirm( 'Permanently delete ' . implode( ', ', $items ) . '?', $assoc_args );
 		foreach ( $this->db->clean( array_values( $items ) ) as $item => $count ) {
@@ -378,12 +372,10 @@ final class ShieldCommand {
 		$scans = (int) ( $assoc_args['scans'] ?? DemoSeeder::MAX_SCANS );
 		if ( $scans < 2 || $scans > DemoSeeder::MAX_SCANS ) {
 			\WP_CLI::error( sprintf( '--scans must be between 2 and %d.', DemoSeeder::MAX_SCANS ) );
-			return;
 		}
 		$ids = $this->demo->seed( $scans );
 		if ( array() === $ids ) {
 			\WP_CLI::error( 'No sample scans were created. Check that the plugin tables exist (deactivate and reactivate the plugin).' );
-			return;
 		}
 		\WP_CLI::success( sprintf( 'Created %d sample scans (#%d to #%d). Remove them with `wp shield demo clear`.', count( $ids ), min( $ids ), max( $ids ) ) );
 	}

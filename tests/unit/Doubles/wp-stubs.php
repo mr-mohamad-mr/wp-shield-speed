@@ -53,7 +53,7 @@ namespace {
 			public static function confirm( string $m, array $assoc = array() ): void {
 				self::$log[] = array( 'confirm', $m );
 			}
-			public static function error( string $m ): void {
+			public static function error( string $m ): never {
 				self::$log[] = array( 'error', $m );
 				throw new \WPShieldSpeed\Tests\Unit\Doubles\CliHalt( $m );
 			}
