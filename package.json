@@ -1,0 +1,15 @@
+{
+  "name": "wp-shield-speed",
+  "private": true,
+  "description": "Dev-only tooling for the admin script tests. Nothing here ships in the plugin.",
+  "license": "MIT",
+  "engines": {
+    "node": "^22.22.2 || >=24.15.0"
+  },
+  "scripts": {
+    "test:js": "node --test tests/js/*.test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}

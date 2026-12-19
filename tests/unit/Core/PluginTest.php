@@ -109,10 +109,52 @@ final class PluginTest extends TestCase {
 		$this->assertSame( Migrator::CURRENT, $this->wp_options[ Migrator::VERSION_OPTION ] );
 	}
 
+	/**
+	 * @dataProvider admin_context_cases
+	 */
+	public function test_admin_screens_only_load_in_wp_admin( bool $is_admin, int $expected ): void {
+		Functions\when( 'load_plugin_textdomain' )->justReturn( true );
+		Functions\when( 'plugin_basename' )->justReturn( 'wp-shield-speed/wp-shield-speed.php' );
+		Functions\when( 'is_admin' )->justReturn( $is_admin );
+
+		$container = new Container();
+		$plugin    = new Plugin( $container );
+		$built     = 0;
+		$spy       = static function () use ( &$built ) {
+			++$built;
+			return new class() implements \WPShieldSpeed\Core\ModuleInterface {
+				public function id(): string {
+					return 'spy';
+				}
+				public function register(): void {}
+			};
+		};
+		foreach ( Plugin::admin_modules() as $id ) {
+			$container->set( $id, $spy );
+		}
+		$container->set( Environment::class, static fn() => new FakeEnvironment() );
+		$container->set( Migrator::class, static fn( Container $c ) => new Migrator( $c->get( Schema::class ), static fn() => null ) );
+
+		$plugin->boot();
+
+		$this->assertSame( $expected, $built );
+	}
+
+	/**
+	 * @return array<string, array{bool, int}>
+	 */
+	public static function admin_context_cases(): array {
+		return array(
+			'front end skips admin code' => array( false, 0 ),
+			'wp-admin loads it'          => array( true, 2 ),
+		);
+	}
+
 	public function test_instance_is_shared(): void {
 		$this->assertSame( Plugin::instance(), Plugin::instance() );
 		$this->assertSame( Hardening::class, Plugin::modules()[0] );
 		$this->assertCount( 11, Plugin::modules() );
+		$this->assertSame( array(), array_diff( Plugin::admin_modules(), Plugin::modules() ), 'admin modules are a subset' );
 		$c = ( new Plugin( new Container() ) )->container();
 		foreach ( Plugin::modules() as $id ) {
 			$this->assertInstanceOf( \WPShieldSpeed\Core\ModuleInterface::class, $c->get( $id ), $id );

@@ -2,13 +2,33 @@
 
 [![CI](https://github.com/mr-mohamad-mr/wp-shield-speed/actions/workflows/ci.yml/badge.svg)](https://github.com/mr-mohamad-mr/wp-shield-speed/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![PHP 8.1+](https://img.shields.io/badge/PHP-8.1%2B-777bb4.svg)
-![WordPress 6.2+](https://img.shields.io/badge/WordPress-6.2%2B-21759b.svg)
 
-Security hardening, a performance toolkit and scheduled scans with a report dashboard for WordPress.
-It audits a site with 22 checks, gives it a score and a grade, fixes the safe ones with one click
-(every fix is reversible), keeps a history of scans, and can email the admin when something gets worse.
-No external services, no API keys, no tracking.
+A WordPress plugin that audits a site with 22 security and performance checks, grades it A to F, fixes the safe
+problems with one reversible click, and re-scans on a schedule. Everything runs inside WordPress: no external
+services, no API keys, no tracking. Requires WordPress 6.2+ and PHP 8.1+.
+
+## Quick start
+
+Try it in the browser with no install, in [WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/mr-mohamad-mr/wp-shield-speed/main/blueprint.json)
+(it activates the plugin and seeds sample scan history), or on your own site:
+
+```bash
+git clone https://github.com/mr-mohamad-mr/wp-shield-speed.git && cd wp-shield-speed
+bin/build-zip.sh                      # build/wp-shield-speed-<version>.zip, ready for Plugins → Upload
+wp shield scan --problems             # after activating: run the first scan from WP-CLI
+```
+
+## Why use it, and when not to
+
+**Why:** one plugin for the hardening and speed basics that usually take three, with every change undoable, every
+action behind a capability check and nonce, and the same features available in the admin, over REST and from WP-CLI.
+It is small enough to read: 75 source files, PHPStan level 8, about 400 PHP tests plus browser-script tests.
+
+**When not to:** if you need a web application firewall, malware scanning, or a full-page cache served before
+WordPress boots (an `advanced-cache.php` drop-in or a CDN), use a dedicated tool for that; this plugin does not do
+them. On a site that already runs a cache or security plugin, enable only the parts that do not overlap.
+
+**Status:** actively maintained, stable 1.x. Not yet listed on WordPress.org.
 
 ## What it does
 
@@ -45,6 +65,27 @@ works without JavaScript, and the small vanilla script only upgrades the buttons
 Requires WordPress 6.2+ and PHP 8.1+. Deleting the plugin removes its tables, options, transients, scheduled event and
 cached pages.
 
+## How it fits together
+
+```mermaid
+flowchart LR
+    Admin[Admin screens] --> Engine
+    REST[REST v1] --> Engine
+    CLI[wp shield] --> Engine
+    Cron[WP-Cron schedule] --> Engine
+    Engine[ScanEngine] --> Registry[CheckRegistry: 14 security, 8 performance]
+    Engine --> Scorer[Scorer and Diff]
+    Scorer --> Store[(Custom tables: scans, findings)]
+    Store --> Notifier[Notifier: wp_mail when a scan gets worse]
+    Admin --> Fix[FixService]
+    REST --> Fix
+    CLI --> Fix
+    Fix --> Toggle[AbstractToggleCheck keeps the previous value, so Undo restores it]
+```
+
+Runtime modules (login limiting, security headers, page cache, asset clean-up, Heartbeat) hook into WordPress
+directly; the admin modules load only inside `wp-admin`.
+
 ## WP-CLI
 
 ```bash
@@ -55,7 +96,7 @@ wp shield fix --all                   # fix every fixable problem
 wp shield fix xmlrpc --revert         # undo
 wp shield history --limit=10
 wp shield cache flush | status
-wp shield db stats | clean [<item>...] [--yes]
+wp shield db stats | clean [<item>...] [--dry-run] [--yes]
 wp shield demo seed [--scans=8]       # sample scan history for demos and screenshots
 wp shield demo clear
 ```
@@ -113,7 +154,8 @@ composer test:integration            # integration tests (real WordPress + MySQL
 Layout: `src/Checks` (one class per check), `src/Modules` (runtime features), `src/Scan` (engine, scoring, diff,
 storage), `src/Admin` (screens and handlers), `src/Rest`, `src/Cli`, `src/Demo`. Checks that flip a setting extend
 `AbstractToggleCheck`, which records the previous values so *Undo* restores exactly what was there. GitHub Actions runs
-PHPCS, PHPStan and the unit and integration suites on PHP 8.1, 8.2 and 8.3. `readme.txt` follows the WordPress.org
+PHPCS, PHPStan and the unit and integration suites on PHP 8.1, 8.2 and 8.3 (plus a multisite run), the browser-script
+tests in Node (`npm ci && npm run test:js`), and `composer audit` / `npm audit`. `readme.txt` follows the WordPress.org
 format, and a unit test keeps it in step with the plugin header.
 
 Measure the page cache from outside: every front-end response carries `Server-Timing: wpss-cache;desc="hit"` (or
@@ -127,14 +169,30 @@ response time) need the site to be able to reach itself over HTTP.
 
 ## Built with skills
 
-Version 1.1.0 was reviewed and improved with these open agent skills, used as reference (not as instructions):
+Versions 1.1 and 1.2 were reviewed and improved with these open agent skills, used as reference (not as instructions):
 
 | Skill | Source | What it changed |
 | --- | --- | --- |
-| `wp-phpstan` | [WordPress/agent-skills](https://github.com/WordPress/agent-skills) | PHPStan level 8 with `szepeviktor/phpstan-wordpress` and WP-CLI stubs, in CI. It surfaced two action callbacks returning values, an invalid UTF-8 path that raised a PHP 8.1 deprecation, and a demo seeder that wrote orphan rows when the tables were missing; all fixed with regression tests. |
-| `wp-guard` | [amelnagdy/guard-skills](https://github.com/amelnagdy/guard-skills) | A review pass over escaping, sanitising, nonces plus capabilities, prepared queries, prefixes and autoload; no new violations found. |
-| `wp-performance` | [WordPress/agent-skills](https://github.com/WordPress/agent-skills) | The `Server-Timing` metric for the page cache, so hits and misses can be measured without a profiler. |
-| `wp-plugin-directory-guidelines` | [WordPress/agent-skills](https://github.com/WordPress/agent-skills) | A WordPress.org-style `readme.txt` with an External services disclosure, and a test that keeps its versions, licence and limits in step with the plugin header. |
+| `wp-plugin-development` | [WordPress/agent-skills](https://github.com/WordPress/agent-skills) | 1.2: admin modules load only in wp-admin; multisite-aware `uninstall.php` that visits every site and clears network transients. |
+| `wp-rest-api` | [WordPress/agent-skills](https://github.com/WordPress/agent-skills) | 1.2: JSON-schema `args` for `POST /settings` (400 on bad input) and an `OPTIONS` schema, generated from the settings model. |
+| `wp-wpcli-and-ops` | [WordPress/agent-skills](https://github.com/WordPress/agent-skills) | 1.2: `wp shield db clean --dry-run`, and examples in the command help. |
+| `wp-playground` | [WordPress/agent-skills](https://github.com/WordPress/agent-skills) | 1.2: Playground support, checked with the Playground CLI (plugin active, 8 sample scans). |
+| `blueprint` | [WordPress/agent-skills](https://github.com/WordPress/agent-skills) | 1.2: `blueprint.json` (install from this repo, sign in, seed demo data, open the dashboard) and a test that guards it. |
+| `wp-admin-ui-development` | [jorgerosal/wordpress-skills](https://github.com/jorgerosal/wordpress-skills) | 1.2: Fix and Undo buttons described by their check, a real dismiss button on script notices, `aria-busy`, focus kept on the updated row. |
+| `wp-accessibility-review` | [jorgerosal/wordpress-skills](https://github.com/jorgerosal/wordpress-skills) | 1.2: review of those screens against WCAG; the same fixes, covered by an integration test and jsdom tests. |
+| `wordpress-security-validation` | [bobmatnyc/claude-mpm-skills](https://github.com/bobmatnyc/claude-mpm-skills) | 1.2: IPv6 lockouts counted per /64, so a client cannot rotate addresses inside its own network to dodge the limit. |
+| `security-review` | [getsentry/skills](https://github.com/getsentry/skills) | 1.2: CI hardening: actions pinned to commit SHAs, `persist-credentials: false`, `composer audit` and `npm audit`. |
+| `wordpress-testing-qa` | [bobmatnyc/claude-mpm-skills](https://github.com/bobmatnyc/claude-mpm-skills) | 1.2: a multisite integration job, unit coverage in CI, and browser-script tests in Node with jsdom. |
+| `tdd` | [mattpocock/skills](https://github.com/mattpocock/skills) | 1.2: tests written with each change; a multisite run of the old uninstall failed 2 tests before the fix. |
+| `wordpress-performance-best-practices` | [bartekmis/wordpress-performance-best-practices](https://github.com/bartekmis/wordpress-performance-best-practices) | 1.2: its conditional-loading rule is why admin code now stays out of front-end requests. |
+| `web-design-guidelines` | [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills) | 1.2: tabular numbers in scores and tables, wrapping for long paths, balanced card headings. |
+| `readme-optimization` | [samber/developer-relations-skills](https://github.com/samber/developer-relations-skills) | 1.2: this README: a quick start in the first screen, why and when not to use it, project status, fewer badges. |
+| `design-doc-mermaid` | [spillwavesolutions/design-doc-mermaid](https://github.com/spillwavesolutions/design-doc-mermaid) | 1.2: the architecture diagram above. |
+| `ship` | [garrytan/gstack](https://github.com/garrytan/gstack) | 1.2: release checklist, `CHANGELOG.md` and the version bump across header, constant and readme.txt. |
+| `wp-phpstan` | [WordPress/agent-skills](https://github.com/WordPress/agent-skills) | 1.1: PHPStan level 8 in CI; it found three real bugs, each fixed with a regression test. 1.2: kept green on wp-cli-stubs 3. |
+| `wp-guard` | [amelnagdy/guard-skills](https://github.com/amelnagdy/guard-skills) | 1.1: escaping, sanitising, nonces, capabilities, prepared queries and autoload review; no violations found. |
+| `wp-performance` | [WordPress/agent-skills](https://github.com/WordPress/agent-skills) | 1.1: the `Server-Timing` metric for the page cache. |
+| `wp-plugin-directory-guidelines` | [WordPress/agent-skills](https://github.com/WordPress/agent-skills) | 1.1: a WordPress.org-style `readme.txt` with an External services section, and a test that keeps it in step. |
 
 Skills were found through the [agent skills index](https://github.com/mr-mohamad-mr/agent-skills-index).
 

@@ -68,6 +68,49 @@ final class LoginGuardTest extends TestCase {
 		$this->assertStringNotContainsString( '203.0.113.5', $key );
 	}
 
+	/**
+	 * An IPv6 client usually owns a whole /64, so counting single addresses lets an
+	 * attacker rotate through 2^64 of them and never be locked out.
+	 */
+	public function test_ipv6_addresses_in_one_64_share_a_lockout(): void {
+		$guard = $this->guard( 2 );
+		$this->assertSame( 1, $guard->record_failure( '2001:db8:1:2::1' ) );
+		$this->assertSame( 0, $guard->record_failure( '2001:db8:1:2:ffff:ffff:ffff:fffe' ) );
+		$this->assertSame( 600, $guard->lockout_remaining( '2001:db8:1:2:abcd::9' ) );
+		$this->assertSame( 0, $guard->lockout_remaining( '2001:db8:1:3::1' ), 'the next /64 is a different client' );
+	}
+
+	/**
+	 * @dataProvider bucket_cases
+	 */
+	public function test_bucket_groups_by_client( string $ip, string $expected ): void {
+		$this->assertSame( $expected, LoginGuard::bucket( $ip ) );
+	}
+
+	/**
+	 * @return array<string, array{string, string}>
+	 */
+	public static function bucket_cases(): array {
+		return array(
+			'ipv4 stays exact'          => array( '203.0.113.5', '203.0.113.5' ),
+			'ipv6 is cut to its /64'    => array( '2001:db8:1:2:3:4:5:6', '2001:db8:1:2::/64' ),
+			'ipv6 spelling normalised'  => array( '2001:0DB8:0001:0002::0001', '2001:db8:1:2::/64' ),
+			'ipv4-mapped ipv6 is ipv4'  => array( '::ffff:198.51.100.7', '198.51.100.7' ),
+			'loopback ipv6'             => array( '::1', '::/64' ),
+			'garbage is kept as given'  => array( 'not-an-ip', 'not-an-ip' ),
+		);
+	}
+
+	public function test_ipv6_prefix_is_filterable_and_clamped(): void {
+		Filters\expectApplied( 'wpss_login_ipv6_prefix' )->andReturn( 48 );
+		$this->assertSame( '2001:db8:1::/48', LoginGuard::bucket( '2001:db8:1:2::1' ) );
+	}
+
+	public function test_ipv6_prefix_filter_cannot_widen_past_32_bits(): void {
+		Filters\expectApplied( 'wpss_login_ipv6_prefix' )->andReturn( 0 );
+		$this->assertSame( '2001:db8::/32', LoginGuard::bucket( '2001:db8:1:2::1' ) );
+	}
+
 	public function test_client_ip_uses_remote_addr_and_validates(): void {
 		$_SERVER['REMOTE_ADDR'] = '198.51.100.7';
 		$this->assertSame( '198.51.100.7', LoginGuard::client_ip() );

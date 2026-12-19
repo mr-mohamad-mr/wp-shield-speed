@@ -205,7 +205,10 @@ final class RestController implements ModuleInterface {
 					'methods'             => 'POST',
 					'callback'            => array( $this, 'update_settings' ),
 					'permission_callback' => $perm,
+					// Validated against the settings schema: a bad value is a 400 naming the param, never a silent default.
+					'args'                => self::settings_args(),
 				),
+				'schema' => array( $this, 'settings_schema' ),
 			)
 		);
 
@@ -255,6 +258,34 @@ final class RestController implements ModuleInterface {
 					),
 				),
 			)
+		);
+	}
+
+	/**
+	 * POST /settings arguments: every setting optional, typed and bounded.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function settings_args(): array {
+		$args = array();
+		foreach ( Options::json_schema() as $key => $property ) {
+			unset( $property['default'] ); // A missing key means "leave it as it is".
+			$args[ $key ] = $property + array( 'required' => false );
+		}
+		return $args;
+	}
+
+	/**
+	 * JSON Schema for the settings resource (returned on OPTIONS /settings).
+	 *
+	 * @return array<string, mixed>
+	 */
+	public function settings_schema(): array {
+		return array(
+			'$schema'    => 'http://json-schema.org/draft-04/schema#',
+			'title'      => 'wpss-settings',
+			'type'       => 'object',
+			'properties' => Options::json_schema(),
 		);
 	}
 

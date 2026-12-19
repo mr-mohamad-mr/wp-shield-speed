@@ -10,3 +10,8 @@
 /STAGES.md export-ignore
 /SECURITY.md export-ignore
 /composer.lock export-ignore
+/blueprint.json export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/CHANGELOG.md export-ignore
+/docs export-ignore

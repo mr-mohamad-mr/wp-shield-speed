@@ -40,6 +40,18 @@
 		var p = document.createElement( 'p' );
 		p.textContent = text;
 		box.appendChild( p );
+		// WordPress only adds the dismiss button to notices present at page load.
+		var dismiss = document.createElement( 'button' );
+		dismiss.type = 'button';
+		dismiss.className = 'notice-dismiss';
+		var label = document.createElement( 'span' );
+		label.className = 'screen-reader-text';
+		label.textContent = cfg.i18n.dismiss || 'Dismiss this notice.';
+		dismiss.appendChild( label );
+		dismiss.addEventListener( 'click', function () {
+			box.remove();
+		} );
+		box.appendChild( dismiss );
 		var anchor = wrap.querySelector( '.wpss-tabs' );
 		if ( anchor && anchor.nextSibling ) {
 			wrap.insertBefore( box, anchor.nextSibling );
@@ -80,12 +92,14 @@
 			button.dataset.wpssLabel = button.textContent;
 			button.textContent = button.dataset.wpssBusy || cfg.i18n.working;
 			button.disabled = true;
+			button.setAttribute( 'aria-busy', 'true' );
 			button.classList.add( 'is-busy' );
 		} else {
 			if ( button.dataset.wpssLabel ) {
 				button.textContent = button.dataset.wpssLabel;
 			}
 			button.disabled = false;
+			button.removeAttribute( 'aria-busy' );
 			button.classList.remove( 'is-busy' );
 		}
 	}
@@ -108,10 +122,18 @@
 			message.textContent = result.message;
 		}
 		var forms = row.querySelectorAll( '.wpss-finding__actions form' );
+		var next = null;
 		Array.prototype.forEach.call( forms, function ( f ) {
 			var isFix = f.dataset.wpssKind === 'fix';
 			f.hidden = isFix ? ! problem : problem;
+			if ( ! f.hidden && f !== form ) {
+				next = f.querySelector( 'button' );
+			}
 		} );
+		// The pressed button was just hidden; keep keyboard users on the row instead of dropping focus to <body>.
+		if ( next && form.hidden ) {
+			next.focus();
+		}
 	}
 
 	function collectBody( form ) {

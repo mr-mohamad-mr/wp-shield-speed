@@ -3,7 +3,7 @@ Tags: security, hardening, performance, cache, scanner
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: MIT
 License URI: https://opensource.org/licenses/MIT
 
@@ -47,6 +47,15 @@ Yes. Every one-click fix stores the previous value and has an Undo button, a RES
 No. Logged-in users, carts, commenters, POST requests, previews, feeds and search results always bypass the cache.
 
 == Changelog ==
+
+= 1.2.0 =
+* Security: failed logins from IPv6 clients are counted per /64 network (filter `wpss_login_ipv6_prefix`), so rotating addresses no longer dodges the lockout.
+* Multisite: uninstall cleans every site and the network-wide transients.
+* REST: `POST /settings` validates against a JSON schema and returns 400 for bad values; `OPTIONS /settings` describes it.
+* Accessibility: Fix and Undo buttons name their check, notices get a real dismiss button, busy buttons set `aria-busy`, and focus stays on the updated row.
+* WP-CLI: `wp shield db clean --dry-run`.
+* Admin screens load only in wp-admin.
+* Try it in WordPress Playground with the bundled blueprint.
 
 = 1.1.0 =
 * Static analysis with PHPStan level 8 and WordPress stubs, in CI.

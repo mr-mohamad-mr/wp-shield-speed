@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace WPShieldSpeed\Tests\Integration;
 
 use WPShieldSpeed\Core\Lifecycle;
+use WPShieldSpeed\Database\Migrator;
 use WPShieldSpeed\Database\Schema;
 use WPShieldSpeed\Plugin;
 
@@ -67,6 +68,8 @@ final class UninstallTest extends \WP_UnitTestCase {
 		// The suite turns DROP TABLE into DROP TEMPORARY TABLE; this test needs the real thing.
 		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
 
+		$sub_site = $this->add_sub_site_with_plugin_data();
+
 		define( 'WP_UNINSTALL_PLUGIN', 'wp-shield-speed/wp-shield-speed.php' );
 		include WPSS_DIR . 'uninstall.php';
 		wp_cache_flush(); // uninstall runs in its own request in real life; drop this request's object cache.
@@ -82,7 +85,45 @@ final class UninstallTest extends \WP_UnitTestCase {
 		$this->assertFalse( wp_next_scheduled( 'wpss_scheduled_scan' ) );
 		$this->assertDirectoryDoesNotExist( $this->cache_dir );
 
+		if ( null !== $sub_site ) {
+			switch_to_blog( $sub_site );
+			global $wpdb;
+			$this->assertFalse( $this->table_usable( $wpdb->prefix . 'wpss_scans' ), 'sub-site table dropped' );
+			$this->assertFalse( get_option( 'wpss_settings', false ), 'sub-site options removed' );
+			restore_current_blog();
+		}
+
 		$this->assertSame( 'keep', get_transient( 'other_plugin_transient' ) );
 		$this->assertSame( 'keep', get_option( 'unrelated_option' ) );
+	}
+
+	/**
+	 * On multisite, give a second site its own tables and settings so the test
+	 * proves uninstall visits every site. Returns null on single site.
+	 */
+	private function add_sub_site_with_plugin_data(): ?int {
+		if ( ! is_multisite() ) {
+			return null;
+		}
+		global $wpdb;
+		$site_id = (int) self::factory()->blog->create();
+		switch_to_blog( $site_id );
+		( new Migrator( new Schema( $wpdb->prefix, $wpdb->get_charset_collate() ) ) )->migrate();
+		update_option( 'wpss_settings', array( 'cache' => array( 'enabled' => true ) ) );
+		$this->assertTrue( $this->table_usable( $wpdb->prefix . 'wpss_scans' ), 'sub-site table created' );
+		restore_current_blog();
+		return $site_id;
+	}
+
+	/**
+	 * Whether a table can be queried. The test suite creates tables as TEMPORARY,
+	 * which SHOW TABLES does not list.
+	 */
+	private function table_usable( string $table ): bool {
+		global $wpdb;
+		$suppress = $wpdb->suppress_errors( true );
+		$result   = $wpdb->query( "SELECT 1 FROM `{$table}` LIMIT 1" ); // phpcs:ignore WordPress.DB
+		$wpdb->suppress_errors( $suppress );
+		return false !== $result;
 	}
 }

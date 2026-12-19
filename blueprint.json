@@ -1,0 +1,39 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "meta": {
+    "title": "WP Shield & Speed demo",
+    "author": "Mamad Mirza",
+    "description": "Installs WP Shield & Speed from GitHub, signs you in and seeds a sample scan history so the dashboard has something to show."
+  },
+  "landingPage": "/wp-admin/admin.php?page=wp-shield-speed",
+  "preferredVersions": {
+    "php": "8.3",
+    "wp": "latest"
+  },
+  "features": {
+    "networking": true
+  },
+  "steps": [
+    {
+      "step": "login"
+    },
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "git:directory",
+        "url": "https://github.com/mr-mohamad-mr/wp-shield-speed",
+        "ref": "main",
+        "refType": "branch",
+        "path": "/"
+      },
+      "options": {
+        "activate": true,
+        "targetFolderName": "wp-shield-speed"
+      }
+    },
+    {
+      "step": "wp-cli",
+      "command": "wp shield demo seed --scans=8"
+    }
+  ]
+}

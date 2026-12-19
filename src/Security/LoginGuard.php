@@ -12,12 +12,22 @@ namespace WPShieldSpeed\Security;
 use WPShieldSpeed\Settings\Options;
 
 /**
- * Counts failures per client IP in transients and locks the IP out once the
- * configured limit is reached. IPs are stored hashed.
+ * Counts failures per client in transients and locks the client out once the
+ * configured limit is reached. Clients are stored hashed.
+ *
+ * An IPv4 address is one client. An IPv6 client normally controls a whole /64
+ * (often far more), so IPv6 addresses are grouped by their /64 prefix; counting
+ * single IPv6 addresses would let an attacker rotate through 2^64 of them and
+ * never be locked out.
  */
 class LoginGuard {
 
 	public const TRANSIENT_PREFIX = 'wpss_login_';
+
+	/**
+	 * Default IPv6 prefix length that counts as one client.
+	 */
+	public const IPV6_PREFIX = 64;
 
 	/**
 	 * Clock (injectable for tests).
@@ -102,6 +112,46 @@ class LoginGuard {
 	}
 
 	/**
+	 * The unit lockouts are counted in: the IPv4 address itself, or the IPv6
+	 * network (`2001:db8:1:2::/64`). IPv4-mapped IPv6 addresses count as IPv4.
+	 * Anything that is not an IP is returned unchanged.
+	 *
+	 * @param string $ip Client IP.
+	 */
+	public static function bucket( string $ip ): string {
+		if ( false !== filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) ) {
+			return $ip;
+		}
+		if ( false === filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 ) ) {
+			return $ip;
+		}
+		$packed = inet_pton( $ip );
+		if ( false === $packed || 16 !== strlen( $packed ) ) {
+			return $ip;
+		}
+		if ( str_starts_with( $packed, str_repeat( "\0", 10 ) . "\xff\xff" ) ) {
+			return (string) inet_ntop( substr( $packed, 12 ) );
+		}
+
+		/**
+		 * Filters how many leading bits of an IPv6 address identify one client
+		 * for login limiting. Clamped to 32–128; default 64.
+		 *
+		 * @param int $prefix Prefix length in bits.
+		 */
+		$prefix = (int) apply_filters( 'wpss_login_ipv6_prefix', self::IPV6_PREFIX );
+		$prefix = max( 32, min( 128, $prefix ) );
+
+		$mask = str_repeat( "\xff", intdiv( $prefix, 8 ) );
+		if ( 0 !== $prefix % 8 ) {
+			$mask .= chr( ( 0xff << ( 8 - $prefix % 8 ) ) & 0xff );
+		}
+		$mask = str_pad( $mask, 16, "\0" );
+
+		return inet_ntop( $packed & $mask ) . '/' . $prefix;
+	}
+
+	/**
 	 * Stored state for an IP.
 	 *
 	 * @param string $ip Client IP.
@@ -121,6 +171,6 @@ class LoginGuard {
 	 * @param string $ip Client IP.
 	 */
 	private function key( string $ip ): string {
-		return self::TRANSIENT_PREFIX . substr( hash( 'sha256', wp_salt( 'auth' ) . $ip ), 0, 32 );
+		return self::TRANSIENT_PREFIX . substr( hash( 'sha256', wp_salt( 'auth' ) . self::bucket( $ip ) ), 0, 32 );
 	}
 }

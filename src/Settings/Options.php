@@ -166,6 +166,38 @@ final class Options {
 	}
 
 	/**
+	 * The settings as JSON Schema properties, for REST argument validation and
+	 * OPTIONS discovery. Built from the same rules the sanitiser applies.
+	 *
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function json_schema(): array {
+		$properties = array();
+		foreach ( self::SCHEMA as $key => $def ) {
+			$property = match ( $def['type'] ) {
+				'bool'        => array( 'type' => 'boolean' ),
+				'int'         => array(
+					'type'    => 'integer',
+					'minimum' => $def['min'],
+					'maximum' => $def['max'],
+				),
+				'enum'        => array(
+					'type' => 'string',
+					'enum' => $def['choices'],
+				),
+				// string_list: one value per line, or a JSON array of strings.
+				default       => array(
+					'type'  => array( 'array', 'string' ),
+					'items' => array( 'type' => 'string' ),
+				),
+			};
+			$property['default'] = $def['default'];
+			$properties[ $key ]  = $property;
+		}
+		return $properties;
+	}
+
+	/**
 	 * Get a setting.
 	 *
 	 * @param string $key Setting key.

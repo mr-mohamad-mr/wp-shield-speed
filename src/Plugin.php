@@ -123,6 +123,16 @@ final class Plugin {
 	}
 
 	/**
+	 * Modules that only serve wp-admin (menus, screens, admin-post handlers).
+	 * They are not even built on front-end, REST or cron requests.
+	 *
+	 * @return list<string>
+	 */
+	public static function admin_modules(): array {
+		return array( AdminModule::class, ActionHandler::class );
+	}
+
+	/**
 	 * Load translations, run pending migrations and register modules. Idempotent.
 	 */
 	public function boot(): void {
@@ -138,7 +148,11 @@ final class Plugin {
 			$migrator->migrate();
 		}
 
+		$in_admin = is_admin();
 		foreach ( self::modules() as $id ) {
+			if ( ! $in_admin && in_array( $id, self::admin_modules(), true ) ) {
+				continue;
+			}
 			$module = $this->container->get( $id );
 			if ( $module instanceof ModuleInterface ) {
 				$module->register();

@@ -326,8 +326,16 @@ final class ShieldCommand {
 	 * [<item>...]
 	 * : Items to clean: revisions, auto_drafts, trashed_posts, spam_comments, trashed_comments, expired_transients, orphan_postmeta. Defaults to all.
 	 *
+	 * [--dry-run]
+	 * : Show how many rows each item would remove, and delete nothing.
+	 *
 	 * [--yes]
 	 * : Skip the confirmation.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp shield db clean --dry-run
+	 *     wp shield db clean revisions spam_comments --yes
 	 *
 	 * @param string[]              $args       Items.
 	 * @param array<string, string> $assoc_args Options.
@@ -337,6 +345,14 @@ final class ShieldCommand {
 		$unknown = array_diff( $items, DbCleaner::ITEMS );
 		if ( array() !== $unknown ) {
 			\WP_CLI::error( 'Unknown item(s): ' . implode( ', ', $unknown ) );
+		}
+		if ( isset( $assoc_args['dry-run'] ) ) {
+			$stats = $this->db->stats();
+			foreach ( $items as $item ) {
+				\WP_CLI::log( sprintf( '%s: %d would be removed', $item, $stats[ $item ] ?? 0 ) );
+			}
+			\WP_CLI::success( 'Dry run: nothing was deleted.' );
+			return;
 		}
 		\WP_CLI::confirm( 'Permanently delete ' . implode( ', ', $items ) . '?', $assoc_args );
 		foreach ( $this->db->clean( array_values( $items ) ) as $item => $count ) {

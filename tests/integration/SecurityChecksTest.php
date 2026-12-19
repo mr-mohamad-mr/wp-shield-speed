@@ -28,7 +28,14 @@ final class SecurityChecksTest extends \WP_UnitTestCase {
 
 		$admin = get_user_by( 'login', 'admin' );
 		require_once ABSPATH . 'wp-admin/includes/user.php';
-		wp_delete_user( $admin->ID );
+		if ( is_multisite() ) {
+			// On multisite wp_delete_user() only removes the user from one site; the login still exists.
+			require_once ABSPATH . 'wp-admin/includes/ms.php';
+			revoke_super_admin( $admin->ID ); // Super admins cannot be deleted.
+			wpmu_delete_user( $admin->ID );
+		} else {
+			wp_delete_user( $admin->ID );
+		}
 		$this->assertSame( Status::PASS, $check->run()->status );
 	}
 

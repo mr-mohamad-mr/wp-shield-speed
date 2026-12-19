@@ -139,4 +139,21 @@ final class OptionsTest extends TestCase {
 			$this->assertSame( $def['default'], $clean[ $key ], $key );
 		}
 	}
+
+	public function test_json_schema_mirrors_every_setting_and_its_rules(): void {
+		$schema = Options::json_schema();
+		$this->assertSame( array_keys( Options::defaults() ), array_keys( $schema ) );
+		foreach ( $schema as $key => $property ) {
+			$this->assertSame( Options::defaults()[ $key ], $property['default'], $key );
+			$this->assertContains( $property['type'], array( 'boolean', 'integer', 'string', array( 'array', 'string' ) ), $key );
+			if ( 'integer' === $property['type'] ) {
+				$this->assertGreaterThanOrEqual( $property['minimum'], $property['default'], $key );
+				$this->assertLessThanOrEqual( $property['maximum'], $property['default'], $key );
+			}
+			if ( isset( $property['enum'] ) ) {
+				$this->assertContains( $property['default'], $property['enum'], $key );
+			}
+		}
+		$this->assertSame( array( 'type' => 'integer', 'minimum' => 1, 'maximum' => 50, 'default' => 5 ), $schema['login.max_attempts'] );
+	}
 }

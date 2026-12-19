@@ -156,6 +156,7 @@ final class AdminModule implements ModuleInterface {
 				'cacheCleared' => __( 'Page cache cleared.', 'wp-shield-speed' ),
 				'dbCleaned'    => __( 'Database cleaned.', 'wp-shield-speed' ),
 				'selectItems'  => __( 'Select at least one item to clean.', 'wp-shield-speed' ),
+				'dismiss'      => __( 'Dismiss this notice.', 'wp-shield-speed' ),
 				'status'       => array(
 					'pass'    => __( 'Passed', 'wp-shield-speed' ),
 					'warn'    => __( 'Warning', 'wp-shield-speed' ),

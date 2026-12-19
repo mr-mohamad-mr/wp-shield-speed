@@ -146,6 +146,18 @@ final class ShieldCommandTest extends TestCase {
 		$command->db_clean( array( 'users' ), array() );
 	}
 
+	public function test_db_clean_dry_run_counts_without_deleting(): void {
+		$this->db->shouldReceive( 'stats' )->once()->andReturn( array( 'revisions' => 3, 'spam_comments' => 2 ) );
+		$this->db->shouldNotReceive( 'clean' );
+
+		$this->command()->db_clean( array( 'revisions', 'spam_comments' ), array( 'dry-run' => true ) );
+
+		$logs = array_column( array_filter( \WP_CLI::$log, static fn( $e ) => 'log' === $e[0] ), 1 );
+		$this->assertSame( array( 'revisions: 3 would be removed', 'spam_comments: 2 would be removed' ), array_values( $logs ) );
+		$this->assertSame( 'Dry run: nothing was deleted.', self::last( 'success' ) );
+		$this->assertNotContains( 'confirm', array_column( \WP_CLI::$log, 0 ) );
+	}
+
 	public function test_demo_seed_and_clear(): void {
 		$this->command()->demo_seed( array(), array( 'scans' => '3' ) );
 		$this->assertCount( 3, $this->store->scans );

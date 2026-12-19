@@ -50,3 +50,14 @@
 - Page cache sends `Server-Timing: wpss-cache;desc="hit|miss|bypass";dur=…` (appended, not replacing other metrics).
 - `readme.txt` in WordPress.org format with External services disclosure; `tests/unit/Meta/ReadmeTest.php` keeps it in step with the plugin header. Not changed: Guideline 17 discourages "WP" at the start of a directory name; renaming the plugin is a public decision for Mamad.
 - Results: unit 308 tests / 1058 assertions; integration 69 tests / 394 assertions (WP 7.2 + MariaDB, PHP 8.4.29); PHPCS clean; PHPStan level 8 no errors. Version 1.1.0.
+
+## 2026-12-19 — v1.2.0 with 20 skills from the skills library
+
+- Mamad asked for a wide set of skills (not one or two). 20 skills installed outside the repo and applied; the README "Built with skills" table lists each with its source and what it changed.
+- Security: IPv6 lockout bucket per /64 (`wpss_login_ipv6_prefix`). CI: actions pinned to SHAs, persist-credentials false, composer/npm audit, js job, multisite integration job, pcov coverage on 8.3.
+- Multisite uninstall loops `get_sites()` and clears `_site_transient_wpss_*`; a multisite run of the old uninstall failed 2 tests.
+- REST `/settings` JSON schema (`Options::json_schema()`); `wp shield db clean --dry-run`; admin modules only when `is_admin()`.
+- A11y/UI: aria-describedby on Fix/Undo, real notice dismiss button, aria-busy, focus management, tabular numbers.
+- Playground `blueprint.json` verified with the Playground CLI (active, 8 scans).
+- Dependabot #3 (wp-cli-stubs 3): stubs now type `WP_CLI::error()` as never, so the dead `return;` lines were removed; merged after CI went green.
+- Results (PHP 8.4.29, WP latest, MariaDB): unit 325 tests / 1164 assertions; integration 76 / 423 (single site) and 76 / 426 (multisite); JS 7/7; PHPCS clean; PHPStan level 8 no errors. Version 1.2.0.

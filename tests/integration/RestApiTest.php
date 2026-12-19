@@ -113,14 +113,57 @@ final class RestApiTest extends \WP_UnitTestCase {
 			'/settings',
 			array(
 				'login.max_attempts' => 9,
-				'scan.schedule'      => 'not-a-schedule',
+				'scan.schedule'      => 'weekly',
 				'evil'               => 1,
 			)
 		)->get_data();
 		$this->assertSame( 9, $saved['settings']['login.max_attempts'] );
-		$this->assertSame( 'daily', $saved['settings']['scan.schedule'], 'invalid values fall back to the default' );
+		$this->assertSame( 'weekly', $saved['settings']['scan.schedule'] );
 		$this->assertSame( array( 'evil' ), $saved['ignored'] );
 		$this->assertSame( 400, $this->request( 'POST', '/settings' )->get_status() );
+	}
+
+	/**
+	 * @dataProvider invalid_settings
+	 *
+	 * @param array<string, mixed> $body Request body.
+	 */
+	public function test_invalid_settings_are_rejected_with_the_failing_param( array $body, string $param ): void {
+		wp_set_current_user( self::$admin );
+		$before   = Options::defaults();
+		$response = $this->request( 'POST', '/settings', $body );
+
+		$this->assertSame( 400, $response->get_status() );
+		$this->assertSame( 'rest_invalid_param', $response->get_data()['code'] );
+		$this->assertArrayHasKey( $param, $response->get_data()['data']['params'] );
+		$this->assertSame( $before, $this->request( 'GET', '/settings' )->get_data(), 'nothing was saved' );
+	}
+
+	/**
+	 * @return array<string, array{array<string, mixed>, string}>
+	 */
+	public static function invalid_settings(): array {
+		return array(
+			'unknown schedule'     => array( array( 'scan.schedule' => 'not-a-schedule' ), 'scan.schedule' ),
+			'attempts above max'   => array( array( 'login.max_attempts' => 999 ), 'login.max_attempts' ),
+			'attempts below min'   => array( array( 'login.max_attempts' => 0 ), 'login.max_attempts' ),
+			'not a boolean'        => array( array( 'cache.enabled' => 'sometimes' ), 'cache.enabled' ),
+			'list must be strings' => array( array( 'cache.exclude_paths' => array( array( 'x' ) ) ), 'cache.exclude_paths' ),
+		);
+	}
+
+	public function test_settings_route_describes_itself_for_options_requests(): void {
+		wp_set_current_user( self::$admin );
+		$data = $this->request( 'OPTIONS', '/settings' )->get_data();
+
+		$this->assertSame( 'wpss-settings', $data['schema']['title'] );
+		$props = $data['schema']['properties'];
+		$this->assertSame( array_keys( Options::defaults() ), array_keys( $props ) );
+		$this->assertSame( 'integer', $props['login.max_attempts']['type'] );
+		$this->assertSame( 1, $props['login.max_attempts']['minimum'] );
+		$this->assertSame( 50, $props['login.max_attempts']['maximum'] );
+		$this->assertSame( array( 'off', 'hourly', 'twicedaily', 'daily', 'weekly' ), $props['scan.schedule']['enum'] );
+		$this->assertSame( 'boolean', $props['cache.enabled']['type'] );
 	}
 
 	public function test_cache_and_database_endpoints(): void {

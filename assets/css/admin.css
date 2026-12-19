@@ -133,3 +133,8 @@ button.is-busy { opacity: 0.7; cursor: progress; }
 @media (prefers-reduced-motion: reduce) {
 	.wpss-ring__value { transition: none; }
 }
+
+/* Numbers line up in score cards and tables; long URLs, paths and check names wrap instead of overflowing. */
+.wpss .wpss-score, .wpss table.widefat td { font-variant-numeric: tabular-nums; }
+.wpss table.widefat td, .wpss-card { overflow-wrap: anywhere; }
+.wpss-card h2 { text-wrap: balance; }

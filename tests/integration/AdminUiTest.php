@@ -214,6 +214,14 @@ final class AdminUiTest extends \WP_UnitTestCase {
 		$this->assertSame( 0, substr_count( $html, 'wpss-finding--highlight' ) );
 	}
 
+	public function test_fix_buttons_name_the_check_they_act_on_for_screen_readers(): void {
+		$this->seed( array( $this->xmlrpc_finding() ) );
+		$html = $this->capture( fn() => $this->container()->get( FindingsPage::class )->render() );
+
+		$this->assertMatchesRegularExpression( '/<h3 class="wpss-finding__title" id="check-xmlrpc-title">/', $html );
+		$this->assertSame( 2, substr_count( $html, 'aria-describedby="check-xmlrpc-title"' ), 'both Fix it and Undo fix point at the title' );
+	}
+
 	public function test_findings_nonces_are_bound_to_the_check_and_action(): void {
 		$this->seed( array( $this->xmlrpc_finding() ) );
 		$html = $this->capture( fn() => $this->container()->get( FindingsPage::class )->render() );

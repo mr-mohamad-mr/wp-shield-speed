@@ -60,7 +60,8 @@ final class FindingsTable {
 		Ui::badge( 'status', $finding->status->value, Ui::status_label( $finding->status ) );
 		echo ' ';
 		Ui::badge( 'severity', $finding->severity->value, Ui::severity_label( $finding->severity ) );
-		echo '<h3 class="wpss-finding__title">' . esc_html( $finding->title ) . '</h3>';
+		// The id lets every "Fix it" / "Undo fix" button say which check it acts on.
+		echo '<h3 class="wpss-finding__title" id="' . esc_attr( self::title_id( $finding ) ) . '">' . esc_html( $finding->title ) . '</h3>';
 		echo '<span class="wpss-finding__cat">' . esc_html( Ui::category_label( $finding->category ) ) . '</span>';
 		echo '</div>';
 		echo '<p class="wpss-finding__message">' . esc_html( $finding->message ) . '</p>';
@@ -95,11 +96,21 @@ final class FindingsTable {
 		Ui::form_fields( $action, $return_to, $finding->check_id );
 		echo '<input type="hidden" name="check_id" value="' . esc_attr( $finding->check_id ) . '">';
 		printf(
-			'<button type="submit" class="%1$s" data-wpss-busy="%2$s">%3$s</button>',
+			'<button type="submit" class="%1$s" data-wpss-busy="%2$s" aria-describedby="%4$s">%3$s</button>',
 			esc_attr( $classes ),
 			esc_attr__( 'Working…', 'wp-shield-speed' ),
-			esc_html( $label )
+			esc_html( $label ),
+			esc_attr( self::title_id( $finding ) )
 		);
 		echo '</form>';
+	}
+
+	/**
+	 * Element id of a finding's title.
+	 *
+	 * @param Finding $finding Finding.
+	 */
+	private static function title_id( Finding $finding ): string {
+		return 'check-' . $finding->check_id . '-title';
 	}
 }
